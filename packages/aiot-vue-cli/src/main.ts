@@ -1,7 +1,8 @@
+import './libs/entry-shim.js';
 import cac from 'cac';
 import z from 'zod';
 import { deviceBuild } from './cli-actions/build.js';
-import { init } from './libs/appinfo.js';
+import { appinfo } from './libs/entry-shim.js';
 
 const CliSchema = z.object({
   dir: z.string().default('.'),
@@ -21,7 +22,7 @@ cli
   )
   .action(async (options: CliOptions) => {
     const { dir, mock, env } = CliSchema.parse(options);
-    await init(dir);
+    await appinfo.init(dir);
     await deviceBuild({ mock, env });
     process.exit(0);
   });

@@ -29,11 +29,22 @@ export default class TextBuffer {
 
     insertText(pos: POS, text: string): POS {
         const { row, col } = pos;
-        const linesToInsert = text.split('\n');
+        // 兜底：调用方可能传来 undefined（初始数据缺失、外部回调拿不到值）。
+        // 这里直接当作空串，避免 split 抛异常把整个编辑页带崩。
+        const safeText = typeof text === 'string' ? text : '';
+        const linesToInsert = safeText.split('\n');
+        // row 越界（数据被裁短后光标没同步）时夹到合法范围，
+        // 否则 currentLine.slice 会读到 undefined。
+        if (row < 0 || row >= this.data.length) {
+            const clampedRow = Math.max(0, Math.min(row, this.data.length - 1));
+            const line = this.data[clampedRow] ?? '';
+            this.data[clampedRow] = line.slice(0, Math.max(0, Math.min(col, line.length))) + safeText;
+            return { row: clampedRow, col: this.data[clampedRow].length };
+        }
         const currentLine = this.data[row];
         if (linesToInsert.length === 1) {
-            this.data[row] = currentLine.slice(0, col) + text + currentLine.slice(col);
-            return { row, col: col + text.length };
+            this.data[row] = currentLine.slice(0, col) + safeText + currentLine.slice(col);
+            return { row, col: col + safeText.length };
         }
         const firstPart = currentLine.slice(0, col);
         const lastPart = currentLine.slice(col);

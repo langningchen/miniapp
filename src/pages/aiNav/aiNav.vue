@@ -22,11 +22,16 @@
         <scroller class="container" scroll-direction="vertical" :show-scrollbar="true">
             <div class="section">
                 <text class="section-title">消息导航</text>
-                <div v-for="message in messages" :key="message.id" @click="jumpToMessage(message.id)"
-                    class="message-card">
-                    <text class="message-role">{{ ["用户", "助手", "系统"][message.role] }}</text>
-                    <text class="message-content">{{ message.content }}</text>
-                    <text class="message-time">{{ formatTime(message.timestamp) }}</text>
+
+                <div v-for="message in messages" :key="message.id" class="nav-row" @click="jumpToMessage(message.id)">
+                    <text :class="'nav-role ' + roleClass(message.role)">{{ roleLabel(message.role) }}</text>
+                    <text class="nav-summary">{{ summarize(message.content) || '（无正文）' }}</text>
+                    <text v-if="message.reasoning" class="nav-thinking">思</text>
+                    <text class="nav-time">{{ formatTime(message.timestamp) }}</text>
+                </div>
+
+                <div v-if="messages.length === 0" class="nav-empty">
+                    <text class="nav-empty-text">当前对话还没有消息</text>
                 </div>
             </div>
         </scroller>

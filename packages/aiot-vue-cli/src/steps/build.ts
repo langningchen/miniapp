@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
-import { appendFile, cp } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spinner } from '@clack/prompts';
 import { rollup as _rollup } from 'rollup';
-import { getAppEntryFile, getAppRoot, getFalconBuildDir } from '../libs/appinfo.js';
-import { type BuildOptions, getConfig } from '../libs/rollup.config.js';
-import { state } from '../libs/share.js';
+import { appinfo } from '../libs/entry-shim.js';
+import { getConfig } from '../libs/rollup-config-bridge.js';
+import { share } from '../libs/entry-shim.js';
+import type { BuildOptions } from '../libs/entry-shim.js';
 
 export const build = async (opt: BuildOptions) => {
   const s = spinner();
@@ -17,9 +18,15 @@ export const build = async (opt: BuildOptions) => {
 
   s.message('Writing bundle...');
   await appBundle.write(options.output);
-  await appendFile(
-    getAppEntryFile(),
-    `$falcon.__KEYFRAMES = ${JSON.stringify(state.keyframes)};\n`,
+  // 把关键帧写回应用入口供下一次构建打包。之前是直接 appendFile，导致每次构建
+  // 都往 src/app.js 追加一行，源码和打包体积无限增长；这里先清掉旧行再写入本
+  // 次的结果。
+  const entryFile = appinfo.getAppEntryFile();
+  const entrySource = await readFile(entryFile, 'utf8');
+  const cleanedSource = entrySource.replace(/^\$falcon\.__KEYFRAMES = .*;\r?\n?/gm, '').trimEnd();
+  await writeFile(
+    entryFile,
+    `${cleanedSource}\n$falcon.__KEYFRAMES = ${JSON.stringify(share.state.keyframes)};\n`,
   );
 
   s.message('Copying additional files...');
@@ -31,7 +38,7 @@ export const build = async (opt: BuildOptions) => {
 };
 
 const copyDir = async (dirName: string) => {
-  const src = resolve(getAppRoot(), dirName);
-  const dst = resolve(getFalconBuildDir(), dirName);
+  const src = resolve(appinfo.getAppRoot(), dirName);
+  const dst = resolve(appinfo.getFalconBuildDir(), dirName);
   if (existsSync(src)) await cp(src, dst, { recursive: true });
 };

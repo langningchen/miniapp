@@ -1,24 +1,213 @@
 @import url('../../styles/section.less');
 
+// ─────────────────────────────────────────────────────────────
+// 页面骨架
+// ─────────────────────────────────────────────────────────────
+.chat-layout {
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-body {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+}
+
+.messages-scroller {
+    flex: 1;
+    padding: 4px;
+}
+
+.chat-empty {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+}
+
+.chat-empty-text {
+    font-size: 14px;
+    color: #777777;
+}
+
+// 每条消息独立成块，块之间留出 6px，块内元素靠 margin 控制
+.msg-block {
+    flex-direction: column;
+    margin-bottom: 6px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 消息气泡
+// ─────────────────────────────────────────────────────────────
+.msg {
+    max-width: 88%;
+    padding: 3px 7px;
+    border-radius: 4px;
+    line-height: 20px;
+    font-size: 16px;
+    color: #ffffff;
+}
+
+// 助手气泡里的 Markdown 容器。
+// Weex 的宽度计算需要“有确定宽度的父级”：气泡只有 max-width 时，
+// 子级 100% 会按内容收缩，列表和代码块会被压成竖排的单字。
+// 这里用 400px 的固定上限（屏宽 560 减去左右边距），内容再长也在内部换行。
+.msg-markdown {
+    width: 400px;
+}
+
+// 用户消息仍是纯文本气泡；助手消息里放的是 Markdown 渲染块，
+// 内层自己控制行高与字号，这里只保留外框。
+.msg-plain {
+    font-size: 16px;
+    line-height: 20px;
+    color: #ffffff;
+}
+
+.msg-0 {
+    background-color: #007acc;
+    align-self: flex-end;
+}
+
+.msg-1 {
+    background-color: #333333;
+    align-self: flex-start;
+}
+
+.msg-2 {
+    background-color: #28a745;
+    align-self: center;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 思考折叠区
+// ─────────────────────────────────────────────────────────────
+.thinking {
+    background-color: #1a1a1a;
+    border-left-width: 2px;
+    border-left-color: #6b6b6b;
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-bottom: 3px;
+    max-width: 88%;
+    align-self: flex-start;
+}
+
+// 标题栏：展开与折叠时高度、字号、内边距完全一致，
+// 只有左侧 +/- 号变化，避免点击后整块跳动。
+.thinking-head {
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+.thinking-count {
+    font-size: 12px;
+    color: #777777;
+    line-height: 24px;
+    margin-left: 4px;
+}
+
+.thinking-badge {
+    width: 13px;
+    height: 19px;
+    font-size: 12px;
+    line-height: 19px;
+    color: #9aa0a6;
+    text-align: center;
+}
+
+.thinking-label {
+    font-size: 12px;
+    color: #9aa0a6;
+    line-height: 19px;
+}
+
+.thinking-body {
+    font-size: 14px;
+    color: #8b8b8b;
+    line-height: 18px;
+    margin-top: 1px;
+}
+
+
+// 思考区与正文之间只留一条细线，不再占一整行文字
+.divider {
+    height: 1px;
+    max-width: 88%;
+    align-self: flex-start;
+    background-color: #3a3a3a;
+    margin-bottom: 3px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 操作行：紧凑的小按钮，不额外占高
+// ─────────────────────────────────────────────────────────────
+.msg-actions {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 3px;
+}
+
+.msg-actions-user {
+    justify-content: flex-end;
+}
+
+.mini-btn {
+    width: 22px;
+    height: 22px;
+    font-size: 14px;
+    line-height: 22px;
+    text-align: center;
+    border-radius: 3px;
+    background-color: #333333;
+    color: #ffffff;
+    margin-left: 3px;
+}
+
+.mini-btn-off {
+    background-color: #2a2a2a;
+    color: #666666;
+}
+
+.mini-info {
+    height: 22px;
+    font-size: 12px;
+    line-height: 22px;
+    color: #999999;
+    margin-left: 3px;
+}
+
+.msg-warning {
+    font-size: 12px;
+    color: #ffc107;
+    margin-top: 2px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 右侧竖排按钮与底部输入
+// ─────────────────────────────────────────────────────────────
 .side-buttons {
     background-color: #111111;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    gap: 5px;
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
 
 .square-btn {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     background-color: #333333;
     color: #ffffff;
     text-align: center;
-    font-size: 16px;
-    line-height: 28px;
+    font-size: 14px;
+    line-height: 26px;
     border-radius: 3px;
+    margin-bottom: 4px;
 }
 
 .square-btn-primary {
@@ -30,71 +219,221 @@
 }
 
 .square-btn-disabled {
-    background-color: #444444;
+    background-color: #3a3a3a;
+    color: #777777;
+}
+
+.composer {
+    min-height: 28px;
+    flex-direction: row;
+    align-items: center;
+    padding-top: 2px;
+}
+
+.composer-input {
+    flex: 1;
+    height: 26px;
+    background-color: #111111;
+    color: #ffffff;
+    border-width: 1px;
+    border-color: #444444;
+    font-size: 16px;
+    line-height: 24px;
+    padding: 0 6px;
+    border-radius: 3px;
+    margin-right: 4px;
+}
+
+.composer-input-disabled {
+    background-color: #222222;
+    color: #777777;
+    border-color: #333333;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 工具调用行：与思考区分开，用固定宽度标记 + 单行说明
+// ─────────────────────────────────────────────────────────────
+
+
+
+// ─────────────────────────────────────────────────────────────
+// 思考折叠区：折叠时一行摘要，展开后先列工具调用再列推理
+// ─────────────────────────────────────────────────────────────
+.thinking-summary {
+    flex: 1;
+    font-size: 14px;
+    color: #9aa0a6;
+    line-height: 24px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+// 工具行：独立 bullet + 轻微缩进与背景，和普通思考文本拉开层次
+.tool-row {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 3px;
+    margin-bottom: 1px;
+    padding-left: 2px;
+    background-color: #202020;
+    border-radius: 2px;
+}
+
+.tool-dot {
+    width: 10px;
+    font-size: 12px;
+    line-height: 17px;
+    text-align: center;
+}
+
+.tool-dot-search {
+    color: #ffc107;
+}
+
+.tool-dot-open {
+    color: #4a9eff;
+}
+
+.tool-dot-read {
+    color: #38b48b;
+}
+
+.tool-dot-other {
     color: #888888;
 }
 
-.messages-scroller {
+.tool-line {
     flex: 1;
-    padding: 5px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    font-size: 12px;
+    color: #b0b0b0;
+    line-height: 17px;
 }
 
-.message {
-    max-width: 80%;
-    padding: 4px 8px;
-    border-radius: 3px;
-    line-height: 20px;
-    font-size: 18px;
-    margin-bottom: 2px;
-    color: #ffffff;
+// 参考来源：单条一行纯文本，避免 Weex 在窄屏上算错 flex 宽度导致不渲染
+.cite-title {
+    font-size: 12px;
+    color: #7f8891;
+    line-height: 16px;
+    margin-top: 2px;
 }
 
-// user
-.message-0 {
-    background-color: #007acc;
-    align-self: flex-end;
-}
-
-// assistant
-.message-1 {
-    background-color: #333333;
+.cite-list {
+    max-width: 88%;
     align-self: flex-start;
 }
 
-// system
-.message-2 {
-    background-color: #28a745;
-    align-self: center;
+// 未展开内容提示：居中、小字、弱化，和思考折叠头一致的视觉层级。
+// 用居中而非贴左，避免被当成正文的一部分。
+// 放在思考容器里时也要占满整行才能居中
+.tail-hint {
+    height: 18px;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    margin-top: 3px;
+    margin-bottom: 1px;
 }
 
-.message-actions {
-    flex-direction: row;
-    align-items: center;
-    margin-top: 5px;
-    gap: 5px;
+.tail-hint-text {
+    font-size: 12px;
+    color: #777777;
+    line-height: 18px;
+    text-align: center;
 }
 
-.message-actions-user {
+// ─────────────────────────────────────────────────────────────
+// 用量与费用：操作行最右侧的一行小字
+// 宽度不固定，用 flex 让它占据剩余空间并右对齐，按钮不会被挤走。
+// ─────────────────────────────────────────────────────────────
+.mini-usage {
+    flex: 1;
+    height: 22px;
+    font-size: 12px;
+    line-height: 22px;
+    color: #7f7f7f;
+    text-align: right;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 内置工具 ask_user 的追问面板
+// 放在输入框上方而不是弹窗：小屏上弹窗会遮住上下文，
+// 用户需要看着问题作答。
+// ─────────────────────────────────────────────────────────────
+.ask-panel {
+    background-color: #2a2a2a;
+    border-radius: 4px;
+    padding: 4px;
+    margin-bottom: 3px;
+}
+
+.ask-question {
+    font-size: 14px;
+    color: #ffffff;
+    line-height: 20px;
+}
+
+.ask-options {
     flex-direction: row;
-    align-items: center;
-    margin-top: 5px;
-    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+}
+
+.ask-option {
+    font-size: 14px;
+    line-height: 22px;
+    padding-left: 6px;
+    padding-right: 6px;
+    height: 22px;
+    border-radius: 3px;
+    background-color: #333333;
+    color: #dddddd;
+    margin-right: 3px;
+    margin-bottom: 3px;
+}
+
+// 选中态用主色描边而不是整块填色：小屏上大色块会抢走正文注意力。
+.ask-option-on {
+    background-color: #1a4d2e;
+    color: #7ee2a8;
+}
+
+.ask-other-row {
+    flex-direction: row;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: 1px;
+}
+
+.ask-other-btn {
+    font-size: 14px;
+    line-height: 22px;
+    height: 22px;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-radius: 3px;
+    background-color: #1a4d2e;
+    color: #7ee2a8;
+    margin-bottom: 3px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 追问回答：作为独立的用户条目展示
+// 只用背景色区分（不加文字标签），右对齐与普通用户消息一致。
+// 该问的是模型、答的是用户，两者混在一条里会失真。
+// ─────────────────────────────────────────────────────────────
+// 外层负责右对齐（Weex 不支持 margin-left:auto，只能用 flex 布局）
+.ask-answer {
+    width: 100%;
+    flex-direction: row;
     justify-content: flex-end;
 }
 
-.action-text {
-    height: 24px;
+.ask-answer-text {
     font-size: 16px;
+    line-height: 20px;
     color: #ffffff;
-    line-height: 24px;
-}
-
-.stop-reason-warning {
-    font-size: 14px;
-    color: #ffc107;
-    margin-top: 2px;
-    margin-bottom: 2px;
+    background-color: #1a4d2e;
+    border-radius: 4px;
+    padding: 3px 7px;
+    max-width: 88%;
 }

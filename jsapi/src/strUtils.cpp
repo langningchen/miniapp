@@ -1,6 +1,5 @@
 #include "strUtils.hpp"
 #include <random>
-#include <sstream>
 
 std::string strUtils::trim(const std::string &str) { return trimStart(trimEnd(str)); }
 std::string strUtils::trimEnd(const std::string &str)
@@ -19,11 +18,13 @@ std::string strUtils::randomId()
     static std::random_device rd;
     static std::mt19937 gen(rd());
     static std::uniform_int_distribution<> dis(0, 15);
-    std::stringstream ss;
-    ss << std::hex;
+    // 手写十六进制转换：目标设备的 libstdc++ 缺少 basic_stringstream 的
+    // GLIBCXX_3.4.26 符号，用 stringstream 会在运行时符号缺失。
+    static const char hexDigits[] = "0123456789abcdef";
+    std::string id(32, '0');
     for (int i = 0; i < 32; i++)
-        ss << dis(gen);
-    return ss.str();
+        id[i] = hexDigits[dis(gen)];
+    return id;
 }
 
 std::vector<std::string> strUtils::split(const std::string &str, const std::string &delimiter)

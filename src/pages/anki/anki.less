@@ -1,0 +1,227 @@
+@import url('../../styles/section.less');
+
+// 牌组首页：按 Enhance Main Window 插件配置渲染的统计表。
+// 屏幕 560×170，表格横向可滑动，行区域纵向滚动。
+
+.section {
+    padding-bottom: 0;
+}
+
+.head-row {
+    flex-direction: row;
+    align-items: center;
+    height: 16px;
+    margin-bottom: 1px;
+}
+
+.head-title {
+    flex: 1;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom-width: 0;
+    font-size: 14px;
+    line-height: 16px;
+}
+
+.scroll-hint {
+    font-size: 11px;
+    line-height: 16px;
+    color: #777777;
+    margin-right: 36px;
+}
+
+.table-hscroll {
+    width: 100%;
+    height: 140px;
+}
+
+.table-wrap {
+    width: 1146px;
+    height: 140px;
+    flex-direction: column;
+}
+
+.deck-head {
+    flex-direction: row;
+    align-items: center;
+    height: 18px;
+    border-bottom-width: 1px;
+    border-bottom-color: #333333;
+}
+
+.name-head {
+    width: 160px;
+    padding-left: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    color: #cccccc;
+}
+
+.head-cell {
+    height: 18px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.head-text {
+    font-size: 11px;
+    line-height: 18px;
+    color: #cccccc;
+}
+
+.option-head {
+    width: 72px;
+}
+
+.table-vscroll {
+    width: 1146px;
+    height: 122px;
+}
+
+.deck-row {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    border-bottom-width: 1px;
+    border-bottom-color: #222222;
+}
+
+.name-cell {
+    width: 160px;
+    height: 26px;
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+}
+
+.name-click {
+    flex: 1;
+    height: 26px;
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+}
+
+.deck-toggle {
+    width: 14px;
+    height: 26px;
+    line-height: 26px;
+    text-align: center;
+    font-size: 14px;
+    color: #aaaaaa;
+}
+
+.deck-indent {
+    height: 26px;
+}
+
+.deck-name {
+    flex: 1;
+    height: 26px;
+    line-height: 26px;
+    font-size: 14px;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.data-cell {
+    height: 26px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.cell-text {
+    font-size: 12px;
+    line-height: 26px;
+}
+
+.bar-cell {
+    width: 88px;
+    height: 12px;
+    flex-direction: row;
+    align-items: stretch;
+    background-color: #222222;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-right: 7px;
+}
+
+.bar-seg {
+    height: 12px;
+}
+
+.option-cell {
+    width: 72px;
+    height: 26px;
+    line-height: 26px;
+    padding-right: 4px;
+    font-size: 12px;
+    color: #bbbbbb;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.empty {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 16px;
+}
+
+.empty-text {
+    font-size: 14px;
+    color: #777777;
+}
+
+.empty-hint {
+    font-size: 12px;
+    color: #555555;
+    margin-top: 4px;
+    text-align: center;
+}
+
+.actions {
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.today-summary {
+    width: 360px;
+    margin-top: 8px;
+    margin-left: 4px;
+    margin-bottom: 8px;
+    height: 16px;
+    line-height: 16px;
+    font-size: 10px;
+    color: #aaaaaa;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.square-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    line-height: 24px;
+    text-align: center;
+    border-radius: 3px;
+    background-color: #333333;
+    color: #ffffff;
+    margin-top: 3px;
+}
+
+.square-btn-off {
+    background-color: #444444;
+    color: #888888;
+}
+
+.square-btn-unsynced {
+    background-color: #ffc107;
+    color: #1a1a1a;
+}

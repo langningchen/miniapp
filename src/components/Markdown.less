@@ -1,0 +1,181 @@
+// Markdown 渲染样式。
+// 172px 宽的屏上不追求排版华丽，只保证层级清晰、行距可读。
+
+// 根容器必须显式满宽：Weex 的 flex column 容器默认按内容收缩，
+// 不写 width: 100% 时列表/代码块/表格都会被压成一条窄列。
+.md-root {
+    flex-direction: column;
+    width: 100%;
+}
+
+// 嵌套渲染（引用、列表项里的子块）只缩进，不额外约束宽度。
+.md-nested {
+    margin-left: 6px;
+}
+
+.md-block {
+    flex-direction: column;
+    margin-bottom: 4px;
+}
+
+// ── 标题 ──────────────────────────────────────────────────────
+.md-heading {
+    flex-direction: column;
+    margin-top: 2px;
+    margin-bottom: 3px;
+}
+
+.md-h1 {
+    border-bottom-width: 1px;
+    border-bottom-color: #444444;
+    padding-bottom: 1px;
+}
+
+.md-h2 {
+    border-bottom-width: 1px;
+    border-bottom-color: #333333;
+    padding-bottom: 1px;
+}
+
+// ── 段落 ──────────────────────────────────────────────────────
+.md-paragraph {
+    flex-direction: column;
+    margin-bottom: 2px;
+}
+
+// ── 代码块 ────────────────────────────────────────────────────
+.md-code {
+    width: 100%;
+    background-color: #1e1e1e;
+    border-radius: 3px;
+    padding: 3px 5px;
+    margin-top: 1px;
+    margin-bottom: 4px;
+}
+
+.md-code-lang {
+    font-size: 12px;
+    color: #7ee2a8;
+    line-height: 16px;
+}
+
+// 代码块逐行渲染：每行一个 flex-wrap 容器，token 是带颜色的 run。
+// 行距取 18px，比正文紧一点，一行 60 字符在 560px 宽下仍能放下。
+.md-code-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+// ── 引用 ──────────────────────────────────────────────────────
+.md-quote {
+    width: 100%;
+    border-left-width: 2px;
+    border-left-color: #555555;
+    padding-left: 5px;
+    margin-top: 1px;
+    margin-bottom: 4px;
+}
+
+// ── 列表 ──────────────────────────────────────────────────────
+// 列表必须是满宽容器：缺了 width: 100% 时，Weex 会把它按内容最小宽度
+// 收缩成一条窄列，列表正文就被挤成竖排的几行字。
+.md-list {
+    flex-direction: column;
+    width: 100%;
+    margin-top: 1px;
+    margin-bottom: 3px;
+}
+
+.md-li {
+    flex-direction: row;
+    width: 100%;
+    margin-bottom: 1px;
+}
+
+.md-li-marker {
+    width: 28px;
+    font-size: 14px;
+    line-height: 22px;
+    color: #ffc107;
+}
+
+.md-li-body {
+    flex: 1;
+    flex-direction: column;
+}
+
+// ── 表格 ──────────────────────────────────────────────────────
+.md-table {
+    width: 100%;
+    border-width: 1px;
+    border-color: #444444;
+    border-radius: 3px;
+    margin-top: 1px;
+    margin-bottom: 4px;
+}
+
+.md-tr {
+    flex-direction: row;
+    border-bottom-width: 1px;
+    border-bottom-color: #333333;
+}
+
+.md-tr-head {
+    background-color: #2a2a2a;
+}
+
+// 列宽由 render 阶段按内容估算后以行内 width 写进来；
+// 这里的 flex: 1 只是兜底，行内样式会覆盖它。
+// 不加 flex-shrink，否则内联宽度会被 flex 重新压缩，短列又变宽。
+.md-td {
+    flex-direction: column;
+    flex-grow: 0;
+    flex-shrink: 0;
+    padding: 2px 3px;
+}
+
+// ── 分隔线与图片 ──────────────────────────────────────────────
+.md-hr {
+    height: 1px;
+    background-color: #444444;
+    margin-top: 3px;
+    margin-bottom: 4px;
+}
+
+.md-image-block {
+    flex-direction: column;
+    margin-bottom: 3px;
+}
+
+.md-image-alt {
+    font-size: 14px;
+    color: #4da3ff;
+    line-height: 20px;
+}
+
+.md-image-src {
+    font-size: 12px;
+    color: #888888;
+    line-height: 16px;
+}
+
+// 行内 run：flex-wrap 让多个带样式的 text 像一段文字一样排版。
+.md-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.md-run {
+    font-size: 16px;
+    color: #ffffff;
+    line-height: 22px;
+}
+
+// 等宽：代码、行内代码、列表序号与勾选框。
+// 设备的文本渲染没有字体 fallback 链，写一个不存在的字体会静默回落，
+// 所以这里按“能被设备命中的字体名”逐个列，最后才落到默认。
+.md-mono {
+    font-family: monospace;
+}

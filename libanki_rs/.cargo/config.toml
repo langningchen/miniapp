@@ -1,0 +1,13 @@
+# Cross-compilation defaults for the Anki bridge.
+#
+# Paths are relative to the directory containing .cargo/ (i.e. libanki_rs/).
+# tools/build.sh also exports the linker/CC/AR variables explicitly, so the
+# project still builds if it is moved; override ARM_TOOLCHAIN_DIR in that case.
+[target.armv7-unknown-linux-gnueabihf]
+linker = "../jsapi/toolchains/arm-unknown-linux-gnueabihf/bin/arm-unknown-linux-gnueabihf-gcc"
+
+# Y09 (Rockchip RV1106, uClibc-ng) target. Bootlin armv7-eabihf--uclibc toolchain.
+# tools/build.sh exports CARGO_TARGET_ARMV7_UNKNOWN_LINUX_UCLIBCEABIHF_LINKER and
+# the CC/AR variables, so this default is only a fallback for direct cargo runs.
+[target.armv7-unknown-linux-uclibceabihf]
+linker = "/home/langningchen/toolchains/armv7-eabihf--uclibc--stable-2021.05-1/bin/arm-buildroot-linux-uclibcgnueabihf-gcc"

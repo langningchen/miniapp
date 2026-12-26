@@ -1,41 +1,111 @@
 @import url('../../styles/section.less');
 
-.balance-text {
-    flex: 1;
-    height: 24px;
+// ─────────────────────────────────────────────────────────────
+// 单行字段：标签固定宽度、值自适应。行高 26px，一屏可放约 34 项。
+// ─────────────────────────────────────────────────────────────
+.row {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+    margin-bottom: 3px;
+}
+
+.row-label {
+    width: 40px;
+    font-size: 14px;
+    color: #888888;
+    line-height: 26px;
+}
+
+.row-value {
+    min-height: 26px;
+    font-size: 16px;
+    color: #ffffff;
     line-height: 24px;
-    font-size: 18px;
-    padding: 0 8px;
+    background-color: #111111;
+    border-width: 1px;
+    border-color: #444444;
     border-radius: 3px;
+    padding: 0 6px;
 }
 
-.balance-available {
-    color: #28a745;
-    background-color: #1a4a2e;
-}
-
-.balance-unavailable {
-    color: #dc3545;
-    background-color: #4a1e1e;
-}
-
-.models-grid {
+.row-flex {
     flex: 1;
+}
+
+.is-ok {
+    color: #28a745;
+}
+
+.is-warn {
+    color: #dc3545;
+}
+
+.is-off {
+    color: #888888;
+}
+
+// 小方按钮：与字段行同高，不加额外间距
+.mini {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+    line-height: 26px;
+    text-align: center;
+    border-radius: 3px;
+    background-color: #333333;
+    color: #ffffff;
+    margin-left: 4px;
+}
+
+.mini-ok {
+    background-color: #28a745;
+}
+
+.mini-danger {
+    background-color: #d73a49;
+}
+
+// 模型标签：流式排列，选中项高亮
+.models {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 5px;
+    margin-bottom: 3px;
 }
 
-.model {
+.tag {
+    height: 22px;
+    font-size: 14px;
+    line-height: 22px;
+    padding: 0 6px;
     border-radius: 3px;
-}
-
-.model-item {
     background-color: #333333;
-    padding: 0px 8px;
+    color: #ffffff;
+    margin-right: 4px;
+    margin-bottom: 4px;
 }
 
-.model-selected {
+.tag-on {
     background-color: #007acc;
-    border-color: #007acc;
+}
+
+// 说明文字：最小档，弱化颜色
+.hint {
+    font-size: 12px;
+    color: #777777;
+    line-height: 15px;
+    margin-top: 2px;
+}
+
+// 系统提示词：多行输入
+.prompt {
+    min-height: 60px;
+    font-size: 14px;
+    color: #ffffff;
+    line-height: 18px;
+    background-color: #111111;
+    border-width: 1px;
+    border-color: #444444;
+    border-radius: 3px;
+    padding: 3px 6px;
 }

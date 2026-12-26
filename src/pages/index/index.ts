@@ -16,6 +16,7 @@
 // along with miniapp.  If not, see <https://www.gnu.org/licenses/>.
 
 import { defineComponent } from 'vue';
+import { Anki, Brightness } from 'langningchen';
 
 export type indexOptions = {};
 
@@ -29,6 +30,40 @@ const index = defineComponent({
     methods: {
         openAi() {
             $falcon.navTo("ai", {});
+        },
+
+        // Anki 背诵：先进牌组列表，由用户选牌组再进入背诵。
+        openAnki() {
+            $falcon.navTo("anki", {});
+        },
+
+        openDrawBoard() {
+            $falcon.navTo("drawBoard", {});
+        },
+
+        openMarquee() {
+            $falcon.navTo("marquee", {});
+        },
+
+        openExtremeDim() {
+            $falcon.navTo("extremeDim", {});
+        }
+    },
+
+    mounted() {
+        // 应用重新打开时恢复已开启的极暗模式（系统重启可能把背光改回普通值）。
+        try {
+            const raw = Anki.storageGet('extremeDim');
+            if (!raw) return;
+            const stored = JSON.parse(raw) || {};
+            if (stored.enabled === true) {
+                const value = Number(stored.value);
+                if (Number.isFinite(value) && value >= 1) {
+                    Brightness.holdBrightness(Math.round(value));
+                }
+            }
+        } catch (e) {
+            // 忽略恢复失败，不影响首页使用
         }
     }
 });

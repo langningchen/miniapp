@@ -35,6 +35,11 @@ public:
 
     void initialize(JQAsyncInfo &info);
     void deinitialize(JQAsyncInfo &info);
+    void start(JQAsyncInfo &info);
+    void stop(JQAsyncInfo &info);
+    void available(JQAsyncInfo &info);
+    void currentText(JQAsyncInfo &info);
+    void imagePath(JQAsyncInfo &info);
 };
 
 extern JSValue createScanInput(JQModuleEnv *env);

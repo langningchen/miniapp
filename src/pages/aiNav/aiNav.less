@@ -1,28 +1,74 @@
 @import url('../../styles/section.less');
 
-.message-card {
-    display: flex;
+// 单行导航条目：角色徽标 + 摘要 + 思考标记 + 时间
+.nav-row {
     flex-direction: row;
     align-items: center;
-    gap: 5px;
+    height: 24px;
+    border-bottom-width: 1px;
+    border-bottom-color: #262626;
 }
 
-.message-role {
-    font-size: 14px;
-    color: #ffc107;
+// Weex 只支持单类名选择器，角色配色因此拆成独立类
+.nav-role {
+    width: 32px;
+    height: 20px;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+    border-radius: 3px;
+    color: #ffffff;
+    margin-right: 5px;
 }
 
-.message-content {
+.nav-role-user {
+    background-color: #007acc;
+}
+
+.nav-role-assistant {
+    background-color: #333333;
+}
+
+.nav-role-system {
+    background-color: #28a745;
+}
+
+.nav-summary {
+    flex: 1;
     font-size: 16px;
     color: #ffffff;
-    flex: 1;
+    line-height: 24px;
     overflow: hidden;
     text-overflow: ellipsis;
-    height: 20px;
-    line-height: 20px;
 }
 
-.message-time {
+// 思考标记：与对话页思考块同色
+.nav-thinking {
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    color: #9aa0a6;
+    background-color: #1a1a1a;
+    border-radius: 3px;
+    margin-left: 4px;
+}
+
+.nav-time {
+    font-size: 12px;
+    color: #777777;
+    line-height: 24px;
+    margin-left: 5px;
+}
+
+.nav-empty {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+}
+
+.nav-empty-text {
     font-size: 14px;
-    color: #888888;
+    color: #777777;
 }

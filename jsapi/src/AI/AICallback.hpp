@@ -20,4 +20,19 @@
 #include <string>
 #include <functional>
 
-using AIStreamCallback = std::function<void(const std::string &messageDelta)>;
+// 增量频道：思考过程、正文与服务端工具调用分开推送，
+// 界面据此画出思考折叠区、工具调用行与正文分界线。
+enum class AIStreamChannel
+{
+    REASONING = 0,
+    CONTENT = 1,
+    TOOL = 2,
+    // 内置工具 ask_user：载荷是一次待用户回答的提问，
+    // 界面收到后弹出选项面板，用户的选择通过 submitAskUser 回传。
+    ASK_USER = 3,
+    // 非交互客户端工具（count_text 等）：界面执行后通过 submitToolResults 回传。
+    // 与 ask_user 分开，因为后者需要用户操作，前者应立即自动闭环。
+    CLIENT_TOOL = 4,
+};
+
+using AIStreamCallback = std::function<void(const std::string &messageDelta, AIStreamChannel channel)>;

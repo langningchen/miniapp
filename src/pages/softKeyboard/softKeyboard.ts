@@ -21,12 +21,15 @@ import { defineComponent } from 'vue';
 import { Candidate, Pinyin } from '../../@types/langningchen';
 import { getCharWidth, getPositionWidth } from '../../utils/charUtils';
 import { hideLoading, showLoading } from '../../components/Loading';
+import { getViewportHeight, getViewportWidth } from '../../utils/viewport';
 
 export type SoftKeyboardOption = {
     data: string;
+    numeric?: boolean;
 };
 
-const maxColumns = 70;
+// 老设备 560 宽下 70 列 × 8px = 560；更宽的屏幕按视口宽度增加列数（640 → 80）。
+const baseColumns = 70;
 const maxLines = 10;
 
 const softKeyboard = defineComponent({
@@ -48,11 +51,31 @@ const softKeyboard = defineComponent({
             popupTimer: null as ReturnType<typeof setTimeout> | null,
             pinyinHistory: [] as Pinyin,
             hanZiHistory: '' as string,
+            // 大键盘模式：键更大、省略高级功能键（小屏上更易点中）
+            bigKeys: false,
+            numericMode: false,
+            // 候选缓存：同一串拼音不重复走原生调用
+            candidateCache: new Map<string, Candidate[]>(),
         };
     },
     mounted() {
-        this.editor = new Editor(maxColumns, maxLines);
-        this.editor.handleInput(this.$page.loadOptions.data);
+        const columns = Math.max(baseColumns, Math.floor(getViewportWidth() / 8));
+        this.editor = new Editor(columns, maxLines);
+        // loadOptions.data 在“从任意页面唤起键盘”时可能是 undefined
+        // （例如 AI 页面第一次点输入框，没有初始文本）。
+        // 直接把它交给 handleInput 会在 text.split('\n') 处抛异常，
+        // mounted 抛出会导致整个页面挂掉——表现就是键盘闪一下消失、
+        // 调用方永远等不到回调。这里统一兜底成空串。
+        const rawOptions: any = this.$page.loadOptions;
+        const options = rawOptions && typeof rawOptions === 'object' ? rawOptions : {};
+        const rawInitial = options.data;
+        let initialText = '';
+        if (typeof rawInitial === 'string') initialText = rawInitial === '[object Object]' ? '' : rawInitial;
+        else if (typeof rawInitial === 'number' || typeof rawInitial === 'boolean') initialText = String(rawInitial);
+        this.editor.handleInput(initialText);
+        // 页面 options 经过平台桥接后布尔值会变成字符串（"true"），两种都要认。
+        const numericRaw: any = options.numeric;
+        this.numericMode = numericRaw === true || numericRaw === 'true' || numericRaw === 1 || numericRaw === '1';
         this.$page.$npage.setSupportBack(false);
         this.$page.$npage.on("backpressed", () => { this.close(); });
     },
@@ -183,11 +206,101 @@ const softKeyboard = defineComponent({
         },
 
         keyboardKeys(this: any) {
-            const keyHeight = 34;
-            const standardKeyWidth = 31;
-            const fontSize = 20;
+            // 大键盘：键宽高各放大约 1.35 倍，手指更容易点准；
+            // 同时裁掉方向键/编辑键/Tab/Ctrl 这类高级功能，只留打字必需的键，
+            // 否则放大后一排根本放不下。
+            const numeric = !!this.numericMode;
+            const big = !!this.bigKeys;
+            // 560x170（老设备）：保持原始键宽 31/45/140、键高 34（5 排）/42（4 排）。
+            // 更宽的屏幕：小键盘 18 列、大键盘 12 列、数字键盘 4 列，
+            // 按视口宽度均分并整体居中，高度按视口高度平分（172 → 4 排每排 43）。
+            const viewW = getViewportWidth();
+            const viewH = getViewportHeight();
+            let keyHeight = numeric ? 42 : (big ? 42 : 34);
+            let standardKeyWidth = numeric ? 140 : (big ? 45 : 31);
+            let baseX = 0;
+            let baseY = 0;
+            if (viewW > 560 || viewH > 170) {
+                const rows = numeric ? 4 : (big ? 4 : 5);
+                const units = numeric ? 4 : (big ? 12 : 18);
+                const fittedHeight = Math.floor(viewH / rows);
+                if (fittedHeight > 0) keyHeight = fittedHeight;
+                const fittedWidth = Math.floor(viewW / units);
+                if (fittedWidth > 0) standardKeyWidth = fittedWidth;
+                baseX = Math.max(0, Math.floor((viewW - units * standardKeyWidth) / 2));
+                baseY = Math.max(0, Math.floor((viewH - rows * keyHeight) / 2));
+            }
+            const fontSize = numeric ? 24 : (big ? 22 : 20);
 
-            const keyboardLayout = [
+            const keyboardLayout: any[] = numeric ? this.numericLayout() : (big ? this.bigLayout() : this.smallLayout());
+
+            const generatedKeys: any[] = [];
+            let keyId = 0;
+
+            keyboardLayout.forEach((row, rowIndex) => {
+                let currentX = baseX;
+                const currentY = baseY + rowIndex * keyHeight;
+                row.forEach((keyConfig) => {
+                    const keyWidth = Math.round((keyConfig.width || 1) * standardKeyWidth);
+                    const isActive = this.isKeyActive(keyConfig.value);
+                    if (keyConfig.leftOffset) { currentX += keyConfig.leftOffset * standardKeyWidth; }
+                    let displayText = keyConfig.displayText;
+                    if (this.editor && this.editor.shiftPressed &&
+                        keyConfig.value.trim().length == 1 &&
+                        !/[a-zA-Z]/.test(keyConfig.value)) {
+                        displayText = this.editor.getShiftedChar(keyConfig.value);
+                    }
+                    generatedKeys.push({
+                        id: `key-${keyId++}`,
+                        value: keyConfig.value,
+                        displayText,
+                        isActive,
+                        style: {
+                            left: `${currentX}px`,
+                            top: `${currentY}px`,
+                            width: `${keyWidth}px`,
+                            height: `${keyHeight}px`,
+                            backgroundColor: isActive ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.1)',
+                            lineHeight: `${keyHeight}px`,
+                            fontSize: `${fontSize}px`,
+                        },
+                    });
+                    currentX += keyWidth;
+                });
+            });
+            return generatedKeys;
+        },
+
+        candidateItems(this: any) {
+            const startIndex = this.candidatePageIndex * 9;
+            const endIndex = Math.min(startIndex + 9, this.candidates.length);
+            this.visibleCandidates = this.candidates.slice(startIndex, endIndex);
+            const elements = [];
+            let leftOffset = 0;
+            for (const index in this.visibleCandidates) {
+                const candidate = this.visibleCandidates[index];
+                elements.push({
+                    id: `candidate-${index}`,
+                    // 纠错得来的候选加个提示符，让用户知道这是"猜"的
+                    display: `${Number(index) + 1}. ${candidate.hanZi}${candidate.corrected ? '·纠' : ''}`,
+                    style: {
+                        left: `${leftOffset}px`,
+                        width: `${candidate.hanZi.length * 16 + 16}px`,
+                    },
+                    selected: index == this.selectedCandidateIndex,
+                });
+                leftOffset += candidate.hanZi.length * 16 + 16 + 5;
+            }
+            return elements;
+        },
+    },
+
+    methods: {
+        /**
+         * 小键盘布局：保留完整功能键（Tab/Ctrl/方向键/编辑键），和以前一致。
+         */
+        smallLayout(): any[] {
+            return [
                 [
                     { value: '`', displayText: '`' },
                     { value: '1', displayText: '1' },
@@ -259,7 +372,12 @@ const softKeyboard = defineComponent({
                 [
                     { value: 'Control', displayText: 'Ctrl', width: 1.5 },
                     { value: 'Zh', displayText: this.isChineseMode ? '中' : 'En', width: 1.5 },
-                    { value: ' ', displayText: '', width: 8.5 },
+                    // 「大」紧贴空格左边：切换大键盘。
+                    // 空格宽度按“整行仍需 18 个标准键宽”反推：
+                    // 1.5+1.5+1+7.5+1+1+1.5+1+1+1 = 18，
+                    // 和上面两排等宽，否则最下面一行会明显短一截。
+                    { value: 'BigKeys', displayText: '大', width: 1 },
+                    { value: ' ', displayText: '', width: 7.5 },
                     { value: 'Scan', displayText: 'Sc' },
                     { value: 'Close', displayText: 'cl' },
                     { value: 'Control', displayText: 'Ctrl', width: 1.5 },
@@ -268,74 +386,137 @@ const softKeyboard = defineComponent({
                     { value: 'ArrowRight', displayText: '→' },
                 ],
             ];
-
-            const generatedKeys: any[] = [];
-            let keyId = 0;
-
-            keyboardLayout.forEach((row, rowIndex) => {
-                let currentX = 0;
-                const currentY = rowIndex * keyHeight;
-                row.forEach((keyConfig) => {
-                    const keyWidth = Math.round((keyConfig.width || 1) * standardKeyWidth);
-                    const isActive = this.isKeyActive(keyConfig.value);
-                    if (keyConfig.leftOffset) { currentX += keyConfig.leftOffset * standardKeyWidth; }
-                    let displayText = keyConfig.displayText;
-                    if (this.editor && this.editor.shiftPressed &&
-                        keyConfig.value.trim().length == 1 &&
-                        !/[a-zA-Z]/.test(keyConfig.value)) {
-                        displayText = this.editor.getShiftedChar(keyConfig.value);
-                    }
-                    generatedKeys.push({
-                        id: `key-${keyId++}`,
-                        value: keyConfig.value,
-                        displayText,
-                        isActive,
-                        style: {
-                            left: `${currentX}px`,
-                            top: `${currentY}px`,
-                            width: `${keyWidth}px`,
-                            height: `${keyHeight}px`,
-                            backgroundColor: isActive ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.1)',
-                            lineHeight: `${keyHeight}px`,
-                            fontSize: `${fontSize}px`,
-                        },
-                    });
-                    currentX += keyWidth;
-                });
-            });
-            return generatedKeys;
         },
 
-        candidateItems(this: any) {
-            const startIndex = this.candidatePageIndex * 9;
-            const endIndex = Math.min(startIndex + 9, this.candidates.length);
-            this.visibleCandidates = this.candidates.slice(startIndex, endIndex);
-            const elements = [];
-            let leftOffset = 0;
-            for (const index in this.visibleCandidates) {
-                const candidate = this.visibleCandidates[index];
-                elements.push({
-                    id: `candidate-${index}`,
-                    display: `${Number(index) + 1}. ${candidate.hanZi}`,
-                    style: {
-                        left: `${leftOffset}px`,
-                        width: `${candidate.hanZi.length * 16 + 16}px`,
-                    },
-                    selected: index == this.selectedCandidateIndex,
-                });
-                leftOffset += candidate.hanZi.length * 16 + 16 + 5;
-            }
-            return elements;
+        /**
+         * 纯数字键盘：4×4 大按键，整屏都是数字，方便在 560×170 上快速输入。
+         * 保留小数点（温度/TopP 等小数参数需要）、清空（可选字段留空表示跟随预设）
+         * 和确定键；中文/字母/功能键全部不显示。
+         */
+        numericLayout(): any[] {
+            return [
+                [
+                    { value: '7', displayText: '7' },
+                    { value: '8', displayText: '8' },
+                    { value: '9', displayText: '9' },
+                    { value: 'Backspace', displayText: '退' },
+                ],
+                [
+                    { value: '4', displayText: '4' },
+                    { value: '5', displayText: '5' },
+                    { value: '6', displayText: '6' },
+                    { value: 'Clear', displayText: '清' },
+                ],
+                [
+                    { value: '1', displayText: '1' },
+                    { value: '2', displayText: '2' },
+                    { value: '3', displayText: '3' },
+                    { value: '.', displayText: '.' },
+                ],
+                [
+                    { value: '0', displayText: '0', width: 3 },
+                    { value: 'Close', displayText: '确' },
+                ],
+            ];
         },
-    },
 
-    methods: {
+        /**
+         * 大键盘布局：键更大更易点中，只保留打字必需的键。
+         * 省掉 Tab/Ctrl/方向键/编辑键，为放大后的字母键腾出宽度。
+         */
+        bigLayout(): any[] {
+            // 大键盘 = 标准键盘的放大版，4 排 42px（4×42=168 ≤ 170，高度不压缩）。
+            //
+            // 键位按真实键盘摆放：
+            //   数字行末尾是退格；
+            //   中英切换放在 Caps 的位置（A 排左端）；
+            //   大小切换放在右 Shift 的位置（Z 排右端）；
+            //   回车在 A 排末尾并一直撑到最右边。
+            //
+            // 错排靠“各排首个按键的宽度”实现，每排比上一排右移 0.5 键（22.5px）：
+            //   Q 从 1.0 键起、A 从 1.5 键起、Z 从 2.0 键起，
+            //   和真实键盘 1.5 / 1.75 / 2.25 的比例关系一致。
+            return [
+                [
+                    { value: '1', displayText: '1' },
+                    { value: '2', displayText: '2' },
+                    { value: '3', displayText: '3' },
+                    { value: '4', displayText: '4' },
+                    { value: '5', displayText: '5' },
+                    { value: '6', displayText: '6' },
+                    { value: '7', displayText: '7' },
+                    { value: '8', displayText: '8' },
+                    { value: '9', displayText: '9' },
+                    { value: '0', displayText: '0' },
+                    // 退格加宽到 2 键，位于数字行末尾（正常位置）
+                    { value: 'Backspace', displayText: '退', width: 2 },
+                ],
+                [
+                    // 右移 1 键
+                    { value: 'q', displayText: 'Q', leftOffset: 1 },
+                    { value: 'w', displayText: 'W' },
+                    { value: 'e', displayText: 'E' },
+                    { value: 'r', displayText: 'R' },
+                    { value: 't', displayText: 'T' },
+                    { value: 'y', displayText: 'Y' },
+                    { value: 'u', displayText: 'U' },
+                    { value: 'i', displayText: 'I' },
+                    { value: 'o', displayText: 'O' },
+                    { value: 'p', displayText: 'P' },
+                    { value: '\\', displayText: '\\' },
+                ],
+                [
+                    // 中英切换占 Caps 的位置（A 排左端）
+                    { value: 'Zh', displayText: this.isChineseMode ? '中' : 'En', width: 1.5 },
+                    { value: 'a', displayText: 'A' },
+                    { value: 's', displayText: 'S' },
+                    { value: 'd', displayText: 'D' },
+                    { value: 'f', displayText: 'F' },
+                    { value: 'g', displayText: 'G' },
+                    { value: 'h', displayText: 'H' },
+                    { value: 'j', displayText: 'J' },
+                    { value: 'k', displayText: 'K' },
+                    { value: 'l', displayText: 'L' },
+                    // 回车延伸到最右侧
+                    { value: 'Enter', displayText: '回', width: 1.5 },
+                ],
+                [
+                    // 左 Shift 加宽到 2 键，把 Z 推到 A 的右下方形成错位；
+                    // 右端是大小切换（右 Shift 的位置）
+                    { value: 'Shift', displayText: '⇧', width: 2 },
+                    { value: 'z', displayText: 'Z' },
+                    { value: 'x', displayText: 'X' },
+                    { value: 'c', displayText: 'C' },
+                    { value: 'v', displayText: 'V' },
+                    { value: 'b', displayText: 'B' },
+                    { value: 'n', displayText: 'N' },
+                    { value: 'm', displayText: 'M' },
+                    { value: ',', displayText: ',' },
+                    { value: '.', displayText: '.' },
+                    { value: 'BigKeys', displayText: '小' },
+                ],
+            ];
+        },
+
         close() {
             $falcon.trigger<string>('softKeyboard', this.editor?.textBuffer.data.join('\n') || '');
             this.$page.finish();
         },
         clicked(key: string) {
             if (key === 'Close') { this.close(); }
+            if (key === 'Clear') {
+                if (this.editor) {
+                    this.editor.clearInput();
+                }
+                this.$forceUpdate();
+                return;
+            }
+            if (key === 'BigKeys') {
+                // 键盘尺寸切换：不影响输入状态（拼音、候选、光标都保留）。
+                this.bigKeys = !this.bigKeys;
+                this.$forceUpdate();
+                return;
+            }
             if (this.editor) {
                 if (key === 'Zh') {
                     showLoading();
@@ -390,14 +571,40 @@ const softKeyboard = defineComponent({
                 this.editor!.pressKey(convertedKey);
             }
         },
+        /** 把当前拼音原样上屏并清空缓冲。空格/回车/方向键都会用到。 */
+        commitRawPinyin() {
+            if (!this.currentPinyin) return;
+            this.editor!.handleInput(this.currentPinyin);
+            this.updatePinyin('');
+        },
+
         handleChineseInput(key: string) {
+            // 正在拼写时按 Ctrl/Shift 组合键：先把拼音上屏再执行命令。
+            // 否则字母会绕过拼音缓冲直接被当成正文敲进文档，
+            // 结果是拼音残留 + 文本乱入，这是最容易被感知的“不跟手”。
+            if ((this.editor!.controlPressed || this.editor!.shiftPressed) && this.currentPinyin) {
+                this.commitRawPinyin();
+            }
+
             if (!this.editor!.controlPressed && !this.editor!.shiftPressed && /^[a-zA-Z]$/.test(key)) {
                 this.updatePinyin(this.currentPinyin + key.toLowerCase());
             } else if (key === 'Backspace' && this.currentPinyin.length > 0) {
                 this.updatePinyin(this.currentPinyin.slice(0, -1));
             } else if (key === 'Enter') {
-                this.editor!.handleInput(this.currentPinyin);
-                this.updatePinyin('');
+                // 回车只负责“结束拼写”：把当前拼音原样上屏。
+                // 以前有候选时回车会选第一个候选，用户想打英文/原样拼音时
+                // 会被强行换成汉字；候选改由数字键或空格选择。
+                if (this.currentPinyin.length > 0) {
+                    this.commitRawPinyin();
+                } else {
+                    this.editor!.pressKey('Enter');
+                }
+            } else if (key === ' ' && this.candidates.length === 0 && this.currentPinyin.length > 0) {
+                // 没有候选（打错或拼音不完整）时按空格：
+                // 常规输入法会把已输入的字母原样上屏。
+                // 以前这里是插入一个空格，拼音缓冲却留着，
+                // 后续字母继续追加在那串残留拼音后面，越打越乱。
+                this.commitRawPinyin();
             } else if (this.candidates.length > 0) {
                 if (/^[1-9]$/.test(key)) {
                     const index = parseInt(key) - 1;
@@ -433,9 +640,18 @@ const softKeyboard = defineComponent({
 
         updatePinyin(newPinyin: string) {
             this.currentPinyin = newPinyin;
-            this.candidates = IME.getCandidates(this.currentPinyin);
+            let cached = this.candidateCache.get(newPinyin);
+            if (cached === undefined) {
+                cached = IME.getCandidates(newPinyin);
+                if (this.candidateCache.size >= 64) {
+                    this.candidateCache.clear();
+                }
+                this.candidateCache.set(newPinyin, cached);
+            }
+            this.candidates = cached;
             this.candidatePageIndex = 0;
             this.selectedCandidateIndex = 0;
+
         },
 
         async selectCandidate(index: number) {
@@ -443,8 +659,11 @@ const softKeyboard = defineComponent({
                 const candidate = this.visibleCandidates[index];
                 this.editor!.handleInput(candidate.hanZi);
                 IME.updateWordFrequency(candidate.pinyin, candidate.hanZi);
+                this.candidateCache.clear();
+
                 this.pinyinHistory.push(...candidate.pinyin);
                 this.hanZiHistory += candidate.hanZi;
+
                 const newPinyin = this.currentPinyin.slice(candidate.pinyin.join('').length);
                 if (newPinyin.length === 0) {
                     IME.updateWordFrequency(this.pinyinHistory, this.hanZiHistory);

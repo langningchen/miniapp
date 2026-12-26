@@ -18,36 +18,8 @@
 -->
 
 <template>
-    <div v-if="isVisible" class="loading">
-        <image-frame ref="images" class="loading-image" interval="50" auto-play="true" :src="[
-            require('../../images/loading/01.png'),
-            require('../../images/loading/02.png'),
-            require('../../images/loading/03.png'),
-            require('../../images/loading/04.png'),
-            require('../../images/loading/05.png'),
-            require('../../images/loading/06.png'),
-            require('../../images/loading/07.png'),
-            require('../../images/loading/08.png'),
-            require('../../images/loading/09.png'),
-            require('../../images/loading/10.png'),
-            require('../../images/loading/11.png'),
-            require('../../images/loading/12.png'),
-            require('../../images/loading/13.png'),
-            require('../../images/loading/14.png'),
-            require('../../images/loading/15.png'),
-            require('../../images/loading/16.png'),
-            require('../../images/loading/17.png'),
-            require('../../images/loading/18.png'),
-            require('../../images/loading/19.png'),
-            require('../../images/loading/20.png'),
-            require('../../images/loading/21.png'),
-            require('../../images/loading/22.png'),
-            require('../../images/loading/23.png'),
-            require('../../images/loading/24.png'),
-            require('../../images/loading/25.png'),
-            require('../../images/loading/26.png'),
-            require('../../images/loading/27.png'),
-        ]" />
+    <div v-if="isVisible" class="loading" :style="loadingStyle">
+        <image-frame ref="images" class="loading-image" :style="loadingImageStyle" interval="50" auto-play="true" :src="frames" />
     </div>
 </template>
 
@@ -71,6 +43,7 @@
 </style>
 
 <script>
+
 import LoadingComponent from './Loading';
 export default LoadingComponent;
 </script>

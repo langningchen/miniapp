@@ -6,11 +6,11 @@ import { createFilter } from '@rollup/pluginutils';
 import styler from 'falcon-styler';
 import less from 'less';
 import type { Plugin } from 'rollup';
-import * as appInfo from '../libs/appinfo.js';
-import { getLessPaths } from '../libs/common.js';
-import * as helper from '../libs/helper.js';
-import { state } from '../libs/share.js';
 import { download, parseImageInfo } from './image.js';
+import { appinfo as appInfo } from '../libs/entry-shim.js';
+import { common, share } from '../libs/entry-shim.js';
+import { helper as helper } from '../libs/entry-shim.js';
+
 
 const filter = createFilter(['**/*.css', '**/*.less', '**/*.sass', '**/*.stylus']);
 
@@ -96,7 +96,7 @@ function extractKeyframes(id: string, result: Record<string, Record<string, stri
   if (keyframes) {
     delete result['@KEYFRAME'];
     for (const [name, value] of Object.entries(keyframes)) {
-      state.keyframes.push({ [`${name}${scopeId}`]: value });
+      share.state.keyframes.push({ [`${name}${scopeId}`]: value });
     }
   }
 
@@ -148,7 +148,7 @@ function style2JSON(appMetaOptions?: Record<string, unknown>): Plugin {
 
       for (const theme of [undefined, ...themes]) {
         const opts = { ...styleOpts, theme: theme ?? styleOpts.theme };
-        const paths = [dirname(id), ...getLessPaths(opts)];
+        const paths = [dirname(id), ...common.getLessPaths(opts)];
         themeStyles[theme ?? '_'] = await compileToJson(code, id, paths);
       }
 

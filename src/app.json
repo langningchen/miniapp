@@ -5,7 +5,20 @@
     "softKeyboard": "pages/softKeyboard/softKeyboard.vue",
     "aiSettings": "pages/aiSettings/aiSettings.vue",
     "aiHistory": "pages/aiHistory/aiHistory.vue",
-    "aiNav": "pages/aiNav/aiNav.vue"
+    "aiNav": "pages/aiNav/aiNav.vue",
+    "anki": "pages/anki/anki.vue",
+    "ankiReview": "pages/ankiReview/ankiReview.vue",
+    "ankiDeck": "pages/ankiDeck/ankiDeck.vue",
+    "ankiPreset": "pages/ankiPreset/ankiPreset.vue",
+    "ankiCustomStudy": "pages/ankiCustomStudy/ankiCustomStudy.vue",
+    "ankiSettings": "pages/ankiSettings/ankiSettings.vue",
+    "cardInfo": "pages/cardInfo/cardInfo.vue",
+    "drawBoard": "pages/drawBoard/drawBoard.vue",
+    "drawBoardStyle": "pages/drawBoardStyle/drawBoardStyle.vue",
+    "drawBoardList": "pages/drawBoardList/drawBoardList.vue",
+    "marquee": "pages/marquee/marquee.vue",
+    "marqueeColor": "pages/marqueeColor/marqueeColor.vue",
+    "extremeDim": "pages/extremeDim/extremeDim.vue"
   },
   "options": {
     "style": {

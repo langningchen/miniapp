@@ -7,9 +7,9 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "es2022",
-    "moduleResolution": "bundler",
-    "target": "esnext",
+    "module": "node16",
+    "moduleResolution": "node16",
+        "target": "esnext",
     // "types": [],
     // For nodejs:
     "lib": ["esnext"],
@@ -44,7 +44,11 @@
 
     // Mine
     "allowJs": true,
+    "declaration": false,
+    "declarationMap": false,
     "noEmitOnError": false,
     "checkJs": false,
-  }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "web-loaders", "web-libs", "cli-libs"]
 }

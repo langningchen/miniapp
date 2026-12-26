@@ -22,7 +22,11 @@
         <div class="section">
             <text class="section-title">可用功能</text>
 
-            <div class="item"><text class="item-text" @click="openAi">AI 助手114</text></div>
+            <div class="item"><text class="item-text" @click="openAi">AI 助手</text></div>
+            <div class="item"><text class="item-text" @click="openAnki">Anki 背诵</text></div>
+            <div class="item"><text class="item-text" @click="openDrawBoard">画板</text></div>
+            <div class="item"><text class="item-text" @click="openMarquee">走马灯</text></div>
+            <div class="item"><text class="item-text" @click="openExtremeDim">极暗模式</text></div>
         </div>
     </scroller>
 </template>

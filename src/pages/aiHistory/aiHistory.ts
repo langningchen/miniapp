@@ -17,10 +17,13 @@
 
 import { defineComponent } from 'vue';
 import { AI } from 'langningchen';
+import { ConversationInfo } from '../../@types/langningchen';
 import { showError, showSuccess } from '../../components/ToastMessage';
 import { hideLoading, showLoading } from '../../components/Loading';
 import { openSoftKeyboard } from '../../utils/softKeyboardUtils';
 import { formatTime } from '../../utils/timeUtils';
+import { ensureAI, normalizeError } from '../../services/aiService';
+
 
 export type aiHistoryOptions = {};
 
@@ -28,105 +31,85 @@ const aiHistory = defineComponent({
     data() {
         return {
             $page: {} as FalconPage<aiHistoryOptions>,
-            conversationList: [] as any[],
+            conversations: [] as ConversationInfo[],
             currentConversationId: '',
-
             searchKeyword: '',
         };
     },
 
-    async mounted() {
+    mounted() {
         try {
-            AI.initialize()
-            await this.loadConversationList();
+            ensureAI();
         } catch (e) {
-            showError(e as string || 'AI 初始化失败');
+            showError(normalizeError(e, 'AI 初始化失败'));
+            return;
         }
+        this.loadConversationList();
     },
 
     computed: {
-        filteredConversations(): any[] {
-            let filtered = [...this.conversationList];
-            if (this.searchKeyword) {
-                const keyword = this.searchKeyword.toLowerCase();
-                filtered = filtered.filter(conv => conv.title.toLowerCase().includes(keyword));
-            }
-            filtered.sort((a, b) => {
-                return b.updatedAt - a.updatedAt;
-            });
-            return filtered;
-        }
+        filteredConversations(): ConversationInfo[] {
+            const keyword = this.searchKeyword.trim().toLowerCase();
+            const list = keyword
+                ? this.conversations.filter((c) => (c.title || '').toLowerCase().indexOf(keyword) !== -1)
+                : [...this.conversations];
+            return list.sort((a, b) => b.updatedAt - a.updatedAt);
+        },
     },
 
     methods: {
-        async loadConversationList() {
+        loadConversationList() {
             showLoading();
-            AI.getConversationList().then((list) => {
-                this.conversationList = list;
-                this.currentConversationId = AI.getCurrentConversationId();
-            }).catch((e) => {
-                showError(e as string || '加载对话列表失败');
-            }).finally(() => {
-                hideLoading();
-            });
-        },
-
-        async createConversation() {
-            AI.createConversation(`新对话 ${Date.now()}`).then(() => {
-                return this.loadConversationList();
-            }).then(() => {
-                this.$page.finish();
-            }).catch((e) => {
-                showError(e as string || '创建对话失败');
-            });
-        },
-
-        async loadConversation(conversationId: string) {
-            AI.loadConversation(conversationId).then(() => {
-                this.currentConversationId = conversationId;
-                this.$page.finish();
-            }).catch((e) => {
-                showError(e as string || '加载对话失败');
-            });
-        },
-
-        async deleteConversation(conversationId: string) {
-            AI.deleteConversation(conversationId).then(() => {
-                return this.loadConversationList();
-            }).then(() => {
-                showSuccess('对话删除成功');
-                if (conversationId === this.currentConversationId) {
+            AI.getConversationList()
+                .then((list: ConversationInfo[]) => {
+                    this.conversations = list || [];
                     this.currentConversationId = AI.getCurrentConversationId();
-                }
-            }).catch((e) => {
-                showError(e as string || '删除对话失败');
-            });
+                    this.$forceUpdate();
+                })
+                .catch((e: unknown) => showError(normalizeError(e, '加载对话列表失败')))
+                .finally(() => hideLoading());
+        },
+
+        createConversation() {
+            AI.createConversation(`新对话 ${Date.now()}`)
+                .then(() => { this.loadConversationList(); this.$page.finish(); })
+                .catch((e: unknown) => showError(normalizeError(e, '创建对话失败')));
+        },
+
+        loadConversation(conversationId: string) {
+            AI.loadConversation(conversationId)
+                .then(() => { this.currentConversationId = conversationId; this.$page.finish(); })
+                .catch((e: unknown) => showError(normalizeError(e, '加载对话失败')));
+        },
+
+        deleteConversation(conversationId: string) {
+            AI.deleteConversation(conversationId)
+                .then(() => {
+                    showSuccess('已删除');
+                    this.loadConversationList();
+                    this.currentConversationId = AI.getCurrentConversationId();
+                })
+                .catch((e: unknown) => showError(normalizeError(e, '删除对话失败')));
         },
 
         editConversationTitle(conversationId: string, currentTitle: string) {
             openSoftKeyboard(
                 () => currentTitle,
-                (value) => {
-                    const trimmedTitle = value.trim();
-                    if (trimmedTitle && trimmedTitle !== currentTitle) {
-                        AI.updateConversationTitle(conversationId, trimmedTitle).then(() => {
-                            showSuccess('标题修改成功');
-                            return this.loadConversationList();
-                        }).catch((e) => {
-                            showError(e as string || '修改对话标题失败');
-                        });
-                    }
+                (text) => {
+                    const title = text.trim();
+                    if (!title || title === currentTitle) return;
+                    AI.updateConversationTitle(conversationId, title)
+                        .then(() => { showSuccess('标题已修改'); this.loadConversationList(); })
+                        .catch((e: unknown) => showError(normalizeError(e, '修改标题失败')));
                 },
-                (value) => {
-                    if (!value.trim()) { return '标题不能为空'; }
-                }
+                (text) => (text.trim() ? undefined : '标题不能为空')
             );
         },
 
         editSearchKeyword() {
             openSoftKeyboard(
                 () => this.searchKeyword,
-                (value) => { this.searchKeyword = value; this.$forceUpdate(); }
+                (text) => { this.searchKeyword = text; this.$forceUpdate(); }
             );
         },
 
@@ -136,7 +119,7 @@ const aiHistory = defineComponent({
         },
 
         formatTime,
-    }
+    },
 });
 
 export default aiHistory;

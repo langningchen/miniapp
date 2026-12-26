@@ -50,7 +50,9 @@ void JSIME::getCandidates(JQFunctionInfo &info)
         {
             Bson::object candidateObj = {
                 {"hanZi", c.hanZi},
-                {"freq", c.freq}};
+                {"freq", c.freq},
+                // 纠错来源：界面据此标注，避免误以为认得了错字
+                {"corrected", c.corrected}};
             Bson::array pinyin;
             for (const auto &py : c.pinyin)
                 pinyin.push_back(py);

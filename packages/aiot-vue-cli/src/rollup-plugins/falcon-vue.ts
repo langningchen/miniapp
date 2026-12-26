@@ -31,6 +31,7 @@
  *  load()       – retrieves pre-registered source from the Map.
  */
 
+import { existsSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { createFilter } from '@rollup/pluginutils';
 // Use the official SFC block types — no need to redeclare them ourselves.
@@ -38,9 +39,9 @@ import type { SFCScriptBlock, SFCStyleBlock, SFCTemplateBlock } from '@vue/compi
 import type { Plugin } from 'rollup';
 import transpile from 'vue-template-es2015-compiler';
 import templateCompiler from 'weex-template-compiler';
-import * as info from '../libs/appinfo.js';
-import { getContent, md5 } from '../libs/helper.js';
-import { vueParse } from '../libs/parser.js';
+import { appinfo as info } from '../libs/entry-shim.js';
+import { helper } from '../libs/entry-shim.js';
+import { parser } from '../libs/entry-shim.js';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -85,12 +86,12 @@ function resolveExternalSrc(src: string, importer: string): string {
 
 function readScriptSource(block: SFCScriptBlock | undefined, vueId: string): string {
   if (!block) return 'export default {};';
-  if (block.src) return getContent(resolveExternalSrc(block.src, vueId));
+  if (block.src) return helper.getContent(resolveExternalSrc(block.src, vueId));
   return block.content || 'export default {};';
 }
 
 function readStyleSource(block: SFCStyleBlock, vueId: string): string {
-  if (block.src) return getContent(resolveExternalSrc(block.src, vueId));
+  if (block.src) return helper.getContent(resolveExternalSrc(block.src, vueId));
   return block.content;
 }
 
@@ -222,15 +223,22 @@ const VueTemplate = (): Plugin => {
   return {
     name: 'aiot-vue',
 
-    resolveId(id, importer) {
+    async resolveId(id, importer) {
       // Our virtual IDs are already fully resolved — return as-is.
       if (isScriptId(id) || isStyleId(id)) return id;
 
       // Relative imports inside a \0-prefixed script virtual module have no
       // real filesystem anchor. Extract the original .vue path and delegate.
+      // Rollup skips the plain filesystem fallback for a \0 importer, so the
+      // request is resolved against that path here instead of recursing.
       if (importer?.startsWith(SCRIPT_NS)) {
-        const vueId = importer.slice(SCRIPT_NS.length);
-        return this.resolve(id, vueId, { skipSelf: true });
+        if (!id.startsWith('.')) return null;
+        const vueId = importer.slice(SCRIPT_NS.length).split('?')[0]!;
+        const base = resolve(dirname(vueId), id);
+        for (const candidate of [base, base + '.js', base + '.ts', base + '.vue', `${base}/index.js`, `${base}/index.ts`, `${base}/index.vue`]) {
+          if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+        }
+        return null;
       }
 
       return null;
@@ -250,8 +258,8 @@ const VueTemplate = (): Plugin => {
     transform(code, id) {
       if (!filter(id)) return null;
 
-      const parts = vueParse(code, id) as VueParts;
-      const scopeId = `data-v-${md5(relative(process.cwd(), id))}`;
+      const parts = parser.vueParse(code, id) as VueParts;
+      const scopeId = `data-v-${helper.md5(relative(process.cwd(), id))}`;
 
       const scriptId = registerScript(parts.script, id, registry);
       const styleDescriptors = registerStyles(parts.styles, id, registry);

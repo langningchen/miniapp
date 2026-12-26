@@ -1,3 +1,12 @@
+// ─────────────────────────────────────────────────────────────
+// 统一的字号阶梯（172px 宽的屏上，超过 4 档就会显得杂乱）
+//   XL  18px  页面/区块标题
+//   L   16px  正文、字段值
+//   M   14px  标签、次要按钮
+//   S   12px  提示、时间、计数
+// 所有页面只允许使用这四个尺寸，避免同类元素大小不一。
+// ─────────────────────────────────────────────────────────────
+
 .container {
     position: absolute;
     left: 0;
@@ -8,14 +17,14 @@
 }
 
 .section {
-    margin-bottom: 15px;
+    margin-bottom: 10px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
 }
 
 .section-title {
-    font-size: 20px;
+    margin-bottom: 4px;
+    font-size: 16px;
     color: #ffc107;
     border-bottom-width: 1px;
     border-bottom-color: #333333;
@@ -23,31 +32,30 @@
 }
 
 .item {
-    min-height: 24px;
+    min-height: 26px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 5px;
 }
 
 .item-text {
-    height: 24px;
-    line-height: 24px;
-    font-size: 18px;
+    margin-right: 5px;
+    height: 26px;
+    line-height: 26px;
+    font-size: 16px;
     color: #ffffff;
 }
 
 .item-input,
 .item-textarea {
     flex: 1;
-
-    height: 24px;
+    height: 26px;
     background-color: #111111;
     color: #ffffff;
     border-width: 1px;
     border-color: #444444;
-    font-size: 18px;
-    line-height: 20px;
+    font-size: 16px;
+    line-height: 24px;
     padding: 2px;
     border-radius: 3px;
 }
@@ -63,10 +71,10 @@
 }
 
 .btn {
-    height: 24px;
+    height: 26px;
     text-align: center;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 14px;
+    line-height: 26px;
     border-radius: 3px;
     padding: 0 8px;
 }
@@ -97,7 +105,7 @@
 }
 
 .btn-area {
-    height: 24px;
+    height: 26px;
     width: 100%;
     display: flex;
     justify-content: center;

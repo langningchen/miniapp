@@ -110,6 +110,29 @@ On Ubuntu:
    ```
 5. After the build is complete, you will find the `miniapp.amr` file in the `dist` directory.
 
+### 第二台设备（Y09 / Rockchip RV1106 / uClibc）
+
+项目支持两台不同架构的词典笔，构建脚本按目标选择工具链和系统库：
+
+| target | 设备 | 运行库 | 工具链 | 产物 |
+|---|---|---|---|---|
+| `cv182x`（默认） | Cvitek cv182x | glibc | `jsapi/toolchains/arm-unknown-linux-gnueabihf` | `libs/libjsapi_langningchen.so`、`dist/miniapp-arm-unknown-linux-gnueabihf.amr` |
+| `y09` | Rockchip RV1106（Y09） | uClibc-ng | Bootlin `armv7-eabihf--uclibc--stable-2021.05-1`（路径可用 `Y09_TOOLCHAIN` 覆盖） | `libs-y09/libjsapi_langningchen.so`、`dist/miniapp-y09.amr` |
+
+```bash
+# 设备1（默认）
+./tools/build.sh
+ADB='adb' ./tools/install.sh --target cv182x
+
+# 设备2（Y09）：需要先准备 uClibc 工具链与 jsapi/include/y09、jsapi/lib/y09（来自设备 versionInfo.tar.gz）
+./tools/build.sh --target y09
+ADB='adb' ./tools/install.sh --target y09 dist/miniapp-y09.amr
+```
+
+设备2 还需要把 uClibc 版 Anki 后端 push 到 `/userdisk/libanki.so`（`libanki_rs/tools/build.sh y09`），
+否则 Anki 页会提示找不到后端。完整的工具链、sysroot、打包与安装细节见 [`docs/y09-build.md`](docs/y09-build.md)，
+屏幕适配（560x170 → 640x172）见 [`docs/ui-640x172.md`](docs/ui-640x172.md)。
+
 ## Installation
 
 1. Upload the `miniapp.amr` file to your YouDao Dictionary Pen using `adb push`:

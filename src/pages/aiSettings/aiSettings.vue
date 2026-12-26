@@ -21,65 +21,102 @@
     <div>
         <scroller class="container" scroll-direction="vertical" :show-scrollbar="true">
             <div class="section">
-                <text class="section-title">API 配置</text>
+                <text class="section-title">接口</text>
 
-                <div class="item">
-                    <text class="item-text">API 密钥</text>
-                    <text class="item-input" @click="editApiKey">{{apiKey.split('').map(_ => '*').join('') ||
-                        '点击输入API密钥'}}</text>
+                <div class="row">
+                    <text class="row-label">协议</text>
+                    <text class="row-value row-flex" @click="toggleProtocol">{{ protocolLabel() }}</text>
                 </div>
 
-                <div class="item">
-                    <text class="item-text">基础 URL</text>
-                    <text class="item-input" @click="editBaseUrl">{{ baseUrl || '点击输入基础URL' }}</text>
+                <div class="row">
+                    <text class="row-label">密钥</text>
+                    <text class="row-value row-flex" @click="edit('apiKey')">{{ maskedApiKey || '未设置' }}</text>
                 </div>
 
-                <div class="item">
-                    <text class="item-text">账户余额</text>
-                    <text :class="'balance-text balance-' + (userBalance ? '' : 'un') + 'available'">{{
-                        userBalance ? `¥${userBalance.toFixed(2)}` : '余额不可用'
+                <div class="row">
+                    <text class="row-label">地址</text>
+                    <text class="row-value row-flex" @click="edit('baseUrl')">{{ baseUrl || '未设置' }}</text>
+                </div>
+
+                <div class="row">
+                    <text class="row-label">余额</text>
+                    <text :class="'row-value row-flex ' + (balanceUnavailable ? 'is-warn' : 'is-ok')">{{
+                        balanceUnavailable ? '不可用' : `¥${userBalance.toFixed(2)}`
                     }}</text>
-                    <text @click="refreshBalance" class="btn btn-info">刷新</text>
+                    <text class="mini" @click="refreshBalance">刷</text>
                 </div>
             </div>
 
             <div class="section">
                 <text class="section-title">模型参数</text>
 
-                <div class="item">
-                    <text class="item-text">可用模型</text>
-                    <div class="models-grid">
-                        <text v-for="model in availableModels" :key="model" @click="selectModel(model)"
-                            :class="'item-text model model-item ' + (modelName === model ? 'model-selected' : '')">{{
-                                model
-                            }}</text>
-                    </div>
-                    <text @click="refreshModels" class="btn btn-info">刷新模型</text>
+                <div class="row">
+                    <text class="row-label">模型</text>
+                    <text class="row-value row-flex">{{ modelName || '未选择' }}</text>
+                    <text class="mini" @click="refreshModels">刷</text>
                 </div>
 
-                <div class="item">
-                    <text class="item-text">温度</text>
-                    <text class="item-input" @click="editTemperature">{{ temperature.toFixed(1) }}</text>
+                <div class="models">
+                    <text v-for="model in availableModels" :key="model" @click="selectModel(model)"
+                        :class="'tag' + (modelName === model ? ' tag-on' : '')">{{ model }}</text>
+                    <text v-if="availableModels.length === 0" class="hint">暂无模型</text>
                 </div>
 
-                <div class="item">
-                    <text class="item-text">TopP</text>
-                    <text class="item-input" @click="editTopP">{{ topP.toFixed(1) }}</text>
+                <div class="row">
+                    <text class="row-label">温度</text>
+                    <text class="row-value row-flex" @click="edit('temperature')">{{
+                        displayOptional(temperature, 1) }}</text>
                 </div>
 
-                <div class="item">
-                    <text class="item-text">最大长度</text>
-                    <text class="item-input" @click="editMaxTokens">{{ maxTokens }}</text>
+                <div class="row">
+                    <text class="row-label">TopP</text>
+                    <text class="row-value row-flex" @click="edit('topP')">{{
+                        displayOptional(topP, 2) }}</text>
                 </div>
+
+                <div class="row">
+                    <text class="row-label">长度</text>
+                    <text class="row-value row-flex" @click="edit('maxTokens')">{{
+                        displayOptional(maxTokens, 0) }}</text>
+                </div>
+
+                <div class="row">
+                    <text class="row-label">思考</text>
+                    <text class="row-value row-flex" @click="cycleEffort">{{ effortLabel() }}</text>
+                </div>
+
+                <div class="row">
+                    <text class="row-label">联网</text>
+                    <text :class="'row-value row-flex ' + (webSearchEnabled ? 'is-ok' : 'is-off')">{{
+                        webSearchEnabled ? '开' : '关' }}</text>
+                    <text :class="'mini ' + (webSearchEnabled ? 'mini-danger' : 'mini-ok')"
+                        @click="toggleWebSearch">{{ webSearchEnabled ? '关' : '开' }}</text>
+                </div>
+
+                <div class="row">
+                    <text class="row-label">时间</text>
+                    <text :class="'row-value row-flex ' + (injectTime ? 'is-ok' : 'is-off')">{{
+                        injectTime ? '注入' : '不注入' }}</text>
+                    <text :class="'mini ' + (injectTime ? 'mini-danger' : 'mini-ok')"
+                        @click="toggleInjectTime">{{ injectTime ? '关' : '开' }}</text>
+                </div>
+
+                <div class="row">
+                    <text class="row-label">追问</text>
+                    <text :class="'row-value row-flex ' + (askUserEnabled ? 'is-ok' : 'is-off')">{{
+                        askUserEnabled ? '开' : '关' }}</text>
+                    <text :class="'mini ' + (askUserEnabled ? 'mini-danger' : 'mini-ok')"
+                        @click="toggleAskUser">{{ askUserEnabled ? '关' : '开' }}</text>
+                </div>
+
+                <text class="hint">温度 0~2 · TopP 0~1 · 长度 1~393216 · 留空用官方默认</text>
+                <text class="hint">Messages 可实时显示检索过程，Chat 兼容性更好</text>
             </div>
 
             <div class="section">
-                <text class="section-title">系统设置</text>
+                <text class="section-title">系统提示词</text>
 
-                <div class="item">
-                    <text class="item-text">系统提示词</text>
-                    <text class="item-textarea" @click="editSystemPrompt">{{ systemPrompt }}</text>
-                </div>
+                <text class="prompt" @click="edit('systemPrompt')">{{ systemPrompt || '点击设置' }}</text>
             </div>
 
             <div class="btn-area">

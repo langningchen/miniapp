@@ -1,9 +1,11 @@
 import { log } from '@clack/prompts';
 import type { Plugin, RollupError } from 'rollup';
-import * as appInfo from '../libs/appinfo.js';
-import { state } from '../libs/share.js';
+import { appinfo as appInfo } from '../libs/entry-shim.js';
+import { share } from '../libs/entry-shim.js';
 
 const JSAPI_RE = /^\$jsapi\/(.*)/;
+// 由宿主框架在运行时提供的模块，编译期只保留引用。
+const RUNTIME_MODULES = new Set(['vue', 'falcon-vue-render']);
 const MODULE_NAME_RE = /^[0-9a-zA-Z_]+$/;
 
 function formatError(err: RollupError): string {
@@ -39,6 +41,10 @@ function falconModule(): Plugin {
       if (JSAPI_RE.test(id)) return id;
       if (id.startsWith('.') || id.startsWith('/')) return null;
 
+      // 框架注入的运行时依赖：保持外部引用，但不参与内置模块静态链接，
+      // 否则 qjsc 会尝试在编译期解析它们。
+      if (RUNTIME_MODULES.has(id)) return { id, external: true };
+
       internalModules.add(id);
       return { id, external: true };
     },
@@ -65,7 +71,7 @@ function falconModule(): Plugin {
         }
       }
 
-      state.internalModules = [...internalModules];
+      share.state.internalModules = [...internalModules];
 
       const deps = appInfo.getAppPackageInfo().dependencies ?? {};
       const externals = appInfo.getAppJsonInfo().options?.external ?? [];

@@ -60,6 +60,11 @@ public:
     void deleteConversation(JQAsyncInfo &info);
     void updateConversationTitle(JQAsyncInfo &info);
 
+    void submitAskUser(JQAsyncInfo &info);
+    // 自动工具（count_text 等）执行完后的结果回传。
+    void submitToolResults(JQAsyncInfo &info);
+    void readDebugLog(JQFunctionInfo &info);
+    void clearDebugLog(JQFunctionInfo &info);
     void setSettings(JQFunctionInfo &info);
     void getSettings(JQFunctionInfo &info);
 };

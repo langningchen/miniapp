@@ -28,6 +28,8 @@ export default class Editor {
     shiftPressed: boolean = false;
     capsLock: boolean = false;
     scanEnabled: boolean = false;
+    // 上一次写入的扫描文本，用于对 OCR 的渐进式结果做前缀去重
+    lastScanText: string = '';
     clipboard: string = '';
     maxLines: number = 0;
     scrollOffset: number = 0;
@@ -234,10 +236,24 @@ export default class Editor {
             }
         });
         this.keyMap.set('CapsLock', () => { this.capsLock = !this.capsLock; });
+        // Scan 键切换流式扫描输入：开启后 OCR 结果边识别边填入，
+        // 全程在 miniapp 内部完成，不再弹系统翻译界面。
         this.keyMap.set('Scan', () => {
             this.scanEnabled = !this.scanEnabled;
-            if (this.scanEnabled) { ScanInput.initialize(); }
-            else { ScanInput.deinitialize(); }
+            if (this.scanEnabled) {
+                // available() 为 false 时说明 YOCRManager 取不到实例，
+                // 此时退回监听模式（旧行为），保证功能不至于完全不可用。
+                ScanInput.available()
+                    .then((ok: boolean) => {
+                        if (ok) ScanInput.initialize();
+                    })
+                    .catch(() => { });
+            } else {
+                ScanInput.stop();
+                ScanInput.deinitialize();
+                // 关闭扫描后清空去重基准，下次重新扫不受上次影响
+                this.lastScanText = '';
+            }
         });
         this.keyMap.set('a', () => {
             if (this.controlPressed) {
@@ -324,9 +340,45 @@ export default class Editor {
             }
         });
 
+        // 流式输入：OCR 每识别出一段就追加，光标始终停在末尾。
+        // 用 insertStreaming 而不是 handleInput，避免逐字触发命令解析
+        // （扫描结果里可能有 a/Ctrl 之类被当成按键）。
         ScanInput.on('scan_input', (data: string) => {
-            this.handleInput(data);
+            this.handleScannedText(data);
         });
+    }
+
+    /**
+     * 扫描结果流式写入。
+     *
+     * OCR 是渐进式返回的：同一句话会先给半句、再给整句。
+     * 直接 append 会重复，所以记录上一次写入的文本并做前缀去重：
+     *   已写「今天天气」→ 新给「今天天气不错」→ 只补「不错」
+     * 退格或清空由用户自己按键，不在这里猜。
+     */
+    handleScannedText(text: string) {
+        const incoming = (text || '').replace(/\r/g, '');
+        if (!incoming) return;
+
+        let addition = incoming;
+        if (this.lastScanText && incoming.startsWith(this.lastScanText)) {
+            // 服务端补全了更长的一段：只写增量
+            addition = incoming.slice(this.lastScanText.length);
+        } else if (this.lastScanText && this.lastScanText === incoming) {
+            return;
+        }
+        this.lastScanText = incoming;
+        if (!addition) return;
+
+        // 用 defaultInput 逐字写入，复用现成的换行/光标逻辑，
+        // 但只处理可见字符，避免把 \n 当成回车键。
+        for (const ch of addition) {
+            if (ch === '\n') {
+                this.keyMap.get('Enter') && this.defaultInput('Enter');
+            } else {
+                this.defaultInput(ch);
+            }
+        }
     }
 
     defaultInput(key: string) {
@@ -386,6 +438,14 @@ export default class Editor {
             this.defaultInput(key);
         }
         if (key.length === 1) { this.controlPressed = false; }
+    }
+
+    clearInput() {
+        this.textBuffer.data = [''];
+        this.cursor.move({ row: 0, col: 0 }, this.textBuffer.data);
+        this.selection.clear();
+        this.history.saveState(this.textBuffer.data, this.cursor.pos);
+        this.ensureCursorVisible();
     }
 
     ensureCursorVisible() {

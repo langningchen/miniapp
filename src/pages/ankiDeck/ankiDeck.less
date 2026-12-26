@@ -1,0 +1,127 @@
+@import url('../../styles/section.less');
+
+.deck-page {
+    flex-direction: column;
+}
+
+.topbar {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    margin-bottom: 2px;
+}
+
+.title {
+    flex: 1;
+    font-size: 16px;
+    line-height: 22px;
+    color: #ffc107;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 30px;
+}
+
+.content {
+    flex: 1;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 0;
+    padding-top: 2px;
+}
+
+.main-panel {
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+}
+
+.stats-row {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+}
+
+.stat-block {
+    width: 96px;
+    height: 58px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    margin-left: 3px;
+    margin-right: 3px;
+    background-color: #1f1f1f;
+}
+
+.stat-label {
+    font-size: 11px;
+    line-height: 16px;
+    color: #bbbbbb;
+}
+
+.stat-value {
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: bold;
+}
+
+.stat-value-new {
+    color: #03A9F4;
+}
+
+.stat-value-learn {
+    color: #EF5350;
+}
+
+.stat-value-review {
+    color: #8BC34A;
+}
+
+.study-btn {
+    width: 180px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffffff;
+    background-color: #007acc;
+    border-radius: 4px;
+    margin-top: 8px;
+}
+
+.side-col {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    z-index: 10;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.side-btn {
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    font-size: 13px;
+    color: #ffffff;
+    background-color: #333333;
+    border-radius: 3px;
+    margin-bottom: 3px;
+}
+
+.empty {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 30px;
+}
+
+.empty-text {
+    font-size: 14px;
+    color: #777777;
+}

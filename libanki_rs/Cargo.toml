@@ -1,0 +1,26 @@
+[package]
+name = "libanki-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rebuildable C ABI bridge to the official Anki Rust backend for miniapp"
+license = "AGPL-3.0-or-later"
+
+[lib]
+name = "anki"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The official Anki crate, pinned to a known commit. The dependency is renamed
+# so that our own cdylib can keep the historical output name `libanki.so`.
+anki_core = { package = "anki", git = "https://github.com/ankitects/anki.git", rev = "d0d3522d3a27abab0b35cc192a90a85033fdc474", features = ["rustls"] }
+anki_proto = { git = "https://github.com/ankitects/anki.git", rev = "d0d3522d3a27abab0b35cc192a90a85033fdc474" }
+fsrs = "6.6.2"
+prost = "0.14"
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

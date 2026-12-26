@@ -24,6 +24,7 @@
 #include <curl/curl.h>
 #include <nlohmann/json.hpp>
 #include <Exceptions/CurlError.hpp>
+#include "SseLineBuffer.hpp"
 
 #define ASSERT_CURL_OK(expr)                                     \
     do                                                           \
@@ -35,6 +36,7 @@
 
 using StreamCallback = std::function<void(const std::string &chunk)>;
 
+
 class Response
 {
 public:
@@ -43,7 +45,7 @@ public:
     std::string body;
     bool ok;
 
-    Response(int status, std::string body);
+    Response(int status, const std::string &body);
     nlohmann::json json();
     std::string text();
     bool isOk();
@@ -60,7 +62,11 @@ public:
     size_t timeout;
     bool followRedirects = true;
     std::shared_ptr<std::atomic<bool>> cancelled;
+    // 必须在整个请求期间存活：SSE 半行数据依赖它，回调里不能重建。
+    mutable SseLineBuffer lineBuffer;
 
+    // timeout=0 表示不设总超时（流式响应必须这样：长回答远超十几秒，
+    // 设了超时就会在中途被 curl 掐断，表现正是“最后几个 token 丢了”）。
     FetchOptions(std::string method = "GET",
                  std::unordered_map<std::string, std::string> headers = {},
                  std::string body = "",
@@ -76,9 +82,13 @@ public:
 class Fetch
 {
 private:
+    // 全局初始化必须早于任何 curl_easy_init 且只做一次。
+    static void ensureGlobalInit();
+
     static size_t WriteCallback(void *contents, size_t size, size_t nmemb, std::string *data);
     static size_t StreamWriteCallback(void *contents, size_t size, size_t nmemb, void *userdata);
     static size_t HeaderCallback(char *buffer, size_t size, size_t nitems, std::unordered_map<std::string, std::string> *headers);
+    static bool ReadHeaderInto(const std::string &rawHeader, std::string &key, std::string &value);
 
 public:
     static Response fetch(const std::string &url, const FetchOptions &options = FetchOptions{});

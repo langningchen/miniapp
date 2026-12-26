@@ -26,11 +26,20 @@ struct SettingsResponse
     double temperature;
     double topP;
     std::string systemPrompt;
+    bool webSearchEnabled;
+    bool injectTime;
+    int thinkingEffort;
+    int protocol;
+    bool askUserEnabled;
 
     SettingsResponse(std::string apiKey, std::string baseUrl,
                      std::string modelName, int maxTokens,
-                     double temperature, double topP, std::string systemPrompt)
+                     double temperature, double topP, std::string systemPrompt,
+                     bool webSearchEnabled, bool injectTime, int thinkingEffort, int protocol,
+                     bool askUserEnabled)
         : apiKey(apiKey), baseUrl(baseUrl), modelName(modelName),
           maxTokens(maxTokens), temperature(temperature), topP(topP),
-          systemPrompt(systemPrompt) {}
+          systemPrompt(systemPrompt), webSearchEnabled(webSearchEnabled),
+          injectTime(injectTime), thinkingEffort(thinkingEffort), protocol(protocol),
+          askUserEnabled(askUserEnabled) {}
 };

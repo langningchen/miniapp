@@ -1,0 +1,132 @@
+@import url('../styles/section.less');
+
+.message-block {
+    flex-direction: column;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 消息气泡：与用户/助手/系统三种角色一一对应
+// ─────────────────────────────────────────────────────────────
+.message {
+    max-width: 88%;
+    padding: 4px 8px;
+    border-radius: 4px;
+    line-height: 20px;
+    font-size: 16px;
+    color: #ffffff;
+}
+
+.message-0 {
+    background-color: #007acc;
+    align-self: flex-end;
+}
+
+.message-1 {
+    background-color: #333333;
+    align-self: flex-start;
+}
+
+.message-2 {
+    background-color: #28a745;
+    align-self: center;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 思考折叠区：收起只占一行，展开后显示完整推理
+// ─────────────────────────────────────────────────────────────
+.thinking {
+    background-color: #1a1a1a;
+    border-left-width: 2px;
+    border-left-color: #6b6b6b;
+    border-radius: 3px;
+    padding: 2px 6px;
+    margin-bottom: 4px;
+    max-width: 88%;
+    align-self: flex-start;
+}
+
+.thinking-head {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+}
+
+.thinking-badge {
+    width: 14px;
+    height: 20px;
+    font-size: 14px;
+    line-height: 20px;
+    color: #9aa0a6;
+    text-align: center;
+}
+
+.thinking-label {
+    font-size: 14px;
+    color: #9aa0a6;
+    line-height: 20px;
+}
+
+.thinking-body {
+    font-size: 14px;
+    color: #8b8b8b;
+    line-height: 19px;
+    margin-top: 2px;
+}
+
+.thinking-live {
+    font-size: 14px;
+    color: #9aa0a6;
+    line-height: 20px;
+    align-self: flex-start;
+}
+
+// 思考与回答的分界线
+.divider {
+    flex-direction: row;
+    align-items: center;
+    max-width: 88%;
+    align-self: flex-start;
+    margin-bottom: 4px;
+}
+
+.divider-line {
+    flex: 1;
+    height: 1px;
+    background-color: #444444;
+}
+
+.divider-text {
+    font-size: 12px;
+    color: #888888;
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 操作行
+// ─────────────────────────────────────────────────────────────
+.actions {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.actions-user {
+    justify-content: flex-end;
+}
+
+.actions-text {
+    height: 24px;
+    font-size: 14px;
+    color: #ffffff;
+    line-height: 24px;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.message-warning {
+    font-size: 12px;
+    color: #ffc107;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}

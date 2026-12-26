@@ -1,59 +1,97 @@
 @import url('../../styles/section.less');
 
-.count-text {
+// 搜索 + 新建：一行到底
+.row {
+    flex-direction: row;
+    align-items: center;
+    height: 26px;
+}
+
+.search {
     flex: 1;
-    font-size: 18px;
-    color: #28a745;
-    background-color: #1a4a2e;
-    height: 24px;
+    height: 26px;
+    font-size: 14px;
+    color: #ffffff;
     line-height: 24px;
-    padding: 0 8px;
+    background-color: #111111;
+    border-width: 1px;
+    border-color: #444444;
     border-radius: 3px;
+    padding: 0 6px;
 }
 
-.conversation-card {
-    display: flex;
+.mini {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+    line-height: 26px;
+    text-align: center;
+    border-radius: 3px;
+    background-color: #333333;
+    color: #ffffff;
+    margin-left: 4px;
+}
+
+.mini-ok {
+    background-color: #28a745;
+}
+
+.mini-danger {
+    background-color: #d73a49;
+}
+
+// 对话条目：标题行 + 紧凑操作行，尽量把高度留给列表本身
+.conv {
     flex-direction: row;
     align-items: center;
-    gap: 5px;
+    height: 30px;
+    border-bottom-width: 1px;
+    border-bottom-color: #262626;
 }
 
-.conversation-main {
+.conv-head {
     flex: 1;
     flex-direction: row;
     align-items: center;
-    gap: 5px;
+    height: 30px;
 }
 
-.conversation-title {
+.dot {
+    width: 8px;
+    font-size: 16px;
+    color: #28a745;
+    line-height: 30px;
+}
+
+.conv-title {
+    flex: 1;
     font-size: 16px;
     color: #ffffff;
-    flex: 1;
+    line-height: 30px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.current-indicator {
-    font-size: 14px;
-    color: #28a745;
+.conv-time {
+    font-size: 12px;
+    color: #777777;
+    line-height: 30px;
+    margin-left: 4px;
 }
 
-.conversation-time {
-    font-size: 14px;
-    color: #888888;
-}
-
-.conversation-actions {
-    display: flex;
+.conv-actions {
     flex-direction: row;
     align-items: center;
-    gap: 5px;
+    margin-left: 2px;
 }
 
-.empty-section {
+.empty {
     flex-direction: column;
     align-items: center;
+    padding-top: 16px;
 }
 
-.empty-title {
-    font-size: 18px;
-    color: #888888;
+.empty-text {
+    font-size: 14px;
+    color: #777777;
 }

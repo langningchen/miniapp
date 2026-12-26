@@ -39,6 +39,15 @@ public:
     DATABASE(const std::string &filePath);
     ~DATABASE();
 
+    [[nodiscard]] std::vector<std::unordered_map<std::string, std::string>> query(const std::string &sql) const;
+    void exec(const std::string &sql) const;
+
+    // 底层连接：需要按列序取值的调用方（Anki 同步、撤销恢复）直接用，
+    // 上面的 query() 返回 unordered_map，列序会丢。
+    sqlite3 *handle() const { return conn; }
+    // 连接是否可用（构造函数不会抛异常，调用方需自检）
+    bool ok() const { return conn != nullptr; }
+
     TABLE table(const std::string &tableName);
     SELECT select(const std::string &tableName);
     INSERT insert(const std::string &tableName);

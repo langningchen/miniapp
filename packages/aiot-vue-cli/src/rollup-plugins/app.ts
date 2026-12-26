@@ -1,11 +1,11 @@
 import type { Plugin } from 'rollup';
-import { getAppEntryFile, getAppJsonInfo, getAppPackageInfo } from '../libs/appinfo.js';
-import * as helper from '../libs/helper.js';
+import { appinfo } from '../libs/entry-shim.js';
+import { helper } from '../libs/entry-shim.js';
 
 const ORIGIN_SUFFIX = '?from=originapp.js';
 
 function appPreprocess(): Plugin {
-  const appFileId = getAppEntryFile();
+  const appFileId = appinfo.getAppEntryFile();
 
   return {
     name: 'aiot-app',
@@ -20,8 +20,8 @@ function appPreprocess(): Plugin {
     transform(_code, id) {
       if (id !== appFileId) return null;
 
-      const meta = getAppJsonInfo();
-      const packageInfo = getAppPackageInfo();
+      const meta = appinfo.getAppJsonInfo();
+      const packageInfo = appinfo.getAppPackageInfo();
 
       return `
 import App from './app.js${ORIGIN_SUFFIX}';

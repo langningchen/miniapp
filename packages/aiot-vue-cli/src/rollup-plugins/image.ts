@@ -4,8 +4,8 @@ import { dirname, extname, resolve as pathResolve } from 'node:path';
 import { log, spinner } from '@clack/prompts';
 import { createFilter } from '@rollup/pluginutils';
 import type { Plugin } from 'rollup';
-import * as appInfo from '../libs/appinfo.js';
-import * as helper from '../libs/helper.js';
+import { appinfo as appInfo } from '../libs/entry-shim.js';
+import { helper as helper } from '../libs/entry-shim.js';
 
 const IMAGE_ID_NS = '\0aiot-image:';
 

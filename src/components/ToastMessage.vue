@@ -28,7 +28,7 @@
     position: fixed;
     bottom: 0;
     left: 0;
-    width: 560px;
+    width: 100%;
     min-height: 40px;
     max-height: 120px;
     display: flex;
