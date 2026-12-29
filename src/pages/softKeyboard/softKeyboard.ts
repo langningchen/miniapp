@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with miniapp.  If not, see <https://www.gnu.org/licenses/>.
 
-import { IME, ScanInput } from 'langningchen';
+import { IME, ScanInput, Speech } from 'langningchen';
 import Editor from '../../editor/editor';
 import { defineComponent } from 'vue';
 import { Candidate, Pinyin } from '../../@types/langningchen';
@@ -31,6 +31,27 @@ export type SoftKeyboardOption = {
 // 老设备 560 宽下 70 列 × 8px = 560；更宽的屏幕按视口宽度增加列数（640 → 80）。
 const baseColumns = 70;
 const maxLines = 10;
+const VOICE_CANCEL_THRESHOLD = 30;
+
+function firstTouch(e: any, preferChanged: boolean): any {
+    if (!e) return null;
+    if (preferChanged && e.changedTouches && e.changedTouches.length) return e.changedTouches[0];
+    if (e.touches && e.touches.length) return e.touches[0];
+    if (e.changedTouches && e.changedTouches.length) return e.changedTouches[0];
+    return null;
+}
+
+function touchY(t: any): number | null {
+    if (!t) return null;
+    let raw: any = null;
+    if (t.pageY != null) raw = t.pageY;
+    else if (t.clientY != null) raw = t.clientY;
+    else if (t.y != null) raw = t.y;
+    else if (t.screenY != null) raw = t.screenY;
+    if (raw == null) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+}
 
 const softKeyboard = defineComponent({
     data() {
@@ -56,6 +77,17 @@ const softKeyboard = defineComponent({
             numericMode: false,
             // 候选缓存：同一串拼音不重复走原生调用
             candidateCache: new Map<string, Candidate[]>(),
+            // 语音输入模式：键盘上方区域替换为按住说话按钮
+            voiceMode: false,
+            voiceRecording: false,
+            voiceRecognizing: false,
+            voiceCancelArmed: false,
+            voiceTouchStartY: -1,
+            voiceStatusTimer: null as ReturnType<typeof setTimeout> | null,
+            voicePollTimer: null as ReturnType<typeof setInterval> | null,
+            voiceError: '',
+            voicePartial: '',
+            pageDestroyed: false,
         };
     },
     mounted() {
@@ -80,6 +112,13 @@ const softKeyboard = defineComponent({
         this.$page.$npage.on("backpressed", () => { this.close(); });
     },
     unmount() {
+        this.pageDestroyed = true;
+        this.clearVoiceStatusTimer();
+        this.clearVoicePollTimer();
+        try { Speech.cancelStream(); } catch (e) { /* ignore */ }
+        this.voiceRecording = false;
+        this.voiceRecognizing = false;
+        this.voicePartial = '';
         ScanInput.deinitialize();
     },
     computed: {
@@ -268,9 +307,65 @@ const softKeyboard = defineComponent({
                     currentX += keyWidth;
                 });
             });
+            if (this.voiceMode) {
+                const bottomY = baseY + (keyboardLayout.length - 1) * keyHeight;
+                // 小键盘只把左侧输入区改成语音按钮，右侧 Insert/Home/PageUp 等
+                // 以及方向键保持可见可用。
+                const keepRightFrom = baseX + 15 * standardKeyWidth;
+                return generatedKeys.filter((key) => {
+                    const top = Number(String(key.style.top).replace('px', ''));
+                    if (Math.abs(top - bottomY) < 0.5) return true;
+                    if (numeric || big) return false;
+                    const left = Number(String(key.style.left).replace('px', ''));
+                    return left >= keepRightFrom - 0.5;
+                });
+            }
             return generatedKeys;
         },
 
+        voiceButtonStyle(this: any) {
+            const viewW = getViewportWidth();
+            const viewH = getViewportHeight();
+            const numeric = !!this.numericMode;
+            const big = !!this.bigKeys;
+            const rows = numeric ? 4 : (big ? 4 : 5);
+            const units = numeric ? 4 : (big ? 12 : 18);
+            let keyHeight = numeric ? 42 : (big ? 42 : 34);
+            let standardKeyWidth = numeric ? 140 : (big ? 45 : 31);
+            let baseX = 0;
+            let baseY = 0;
+            if (viewW > 560 || viewH > 170) {
+                const fittedHeight = Math.floor(viewH / rows);
+                if (fittedHeight > 0) keyHeight = fittedHeight;
+                const fittedWidth = Math.floor(viewW / units);
+                if (fittedWidth > 0) standardKeyWidth = fittedWidth;
+                baseX = Math.max(0, Math.floor((viewW - units * standardKeyWidth) / 2));
+                baseY = Math.max(0, Math.floor((viewH - rows * keyHeight) / 2));
+            }
+            const width = (!numeric && !big ? 15 : units) * standardKeyWidth;
+            const height = (rows - 1) * keyHeight;
+            return {
+                left: `${baseX}px`,
+                top: `${baseY}px`,
+                width: `${width}px`,
+                height: `${height}px`,
+                lineHeight: `${height}px`,
+            };
+        },
+        voiceButtonText(this: any) {
+            if (this.voiceRecognizing) return '识别中';
+            if (this.voiceError) return this.voiceError;
+            if (this.voiceCancelArmed) return '松开取消';
+            if (this.voiceRecording) return '松开发送';
+            return '按住说话';
+        },
+        voiceButtonClass(this: any) {
+            return {
+                'voice-btn-busy': !!this.voiceRecognizing,
+                'voice-btn-cancel': !!this.voiceCancelArmed,
+                'voice-btn-active': !!this.voiceRecording && !this.voiceCancelArmed,
+            };
+        },
         candidateItems(this: any) {
             const startIndex = this.candidatePageIndex * 9;
             const endIndex = Math.min(startIndex + 9, this.candidates.length);
@@ -377,7 +472,8 @@ const softKeyboard = defineComponent({
                     // 1.5+1.5+1+7.5+1+1+1.5+1+1+1 = 18，
                     // 和上面两排等宽，否则最下面一行会明显短一截。
                     { value: 'BigKeys', displayText: '大', width: 1 },
-                    { value: ' ', displayText: '', width: 7.5 },
+                    { value: ' ', displayText: '', width: 6.5 },
+                    { value: 'Voice', displayText: this.voiceMode ? '键' : '语', width: 1 },
                     { value: 'Scan', displayText: 'Sc' },
                     { value: 'Close', displayText: 'cl' },
                     { value: 'Control', displayText: 'Ctrl', width: 1.5 },
@@ -414,7 +510,8 @@ const softKeyboard = defineComponent({
                     { value: '.', displayText: '.' },
                 ],
                 [
-                    { value: '0', displayText: '0', width: 3 },
+                    { value: '0', displayText: '0', width: 2 },
+                    { value: 'Voice', displayText: this.voiceMode ? '键' : '语' },
                     { value: 'Close', displayText: '确' },
                 ],
             ];
@@ -483,7 +580,7 @@ const softKeyboard = defineComponent({
                 [
                     // 左 Shift 加宽到 2 键，把 Z 推到 A 的右下方形成错位；
                     // 右端是大小切换（右 Shift 的位置）
-                    { value: 'Shift', displayText: '⇧', width: 2 },
+                    { value: 'Shift', displayText: '⇧', width: 1 },
                     { value: 'z', displayText: 'Z' },
                     { value: 'x', displayText: 'X' },
                     { value: 'c', displayText: 'C' },
@@ -493,6 +590,7 @@ const softKeyboard = defineComponent({
                     { value: 'm', displayText: 'M' },
                     { value: ',', displayText: ',' },
                     { value: '.', displayText: '.' },
+                    { value: 'Voice', displayText: this.voiceMode ? '键' : '语', width: 1 },
                     { value: 'BigKeys', displayText: '小' },
                 ],
             ];
@@ -502,8 +600,180 @@ const softKeyboard = defineComponent({
             $falcon.trigger<string>('softKeyboard', this.editor?.textBuffer.data.join('\n') || '');
             this.$page.finish();
         },
+        clearVoiceStatusTimer() {
+            if (this.voiceStatusTimer) {
+                clearTimeout(this.voiceStatusTimer);
+                this.voiceStatusTimer = null;
+            }
+        },
+        clearVoicePollTimer() {
+            if (this.voicePollTimer) {
+                clearInterval(this.voicePollTimer);
+                this.voicePollTimer = null;
+            }
+        },
+        startVoicePoll() {
+            this.clearVoicePollTimer();
+            this.voicePollTimer = setInterval(() => this.pollVoiceState(), 100);
+        },
+        pollVoiceState() {
+            if (this.pageDestroyed) {
+                this.clearVoicePollTimer();
+                return;
+            }
+            let state: any = null;
+            try {
+                state = Speech.getStreamState();
+            } catch (e) {
+                this.clearVoicePollTimer();
+                this.voiceRecording = false;
+                this.voiceRecognizing = false;
+                this.voicePartial = '';
+                this.setVoiceError('识别失败');
+                this.$forceUpdate();
+                return;
+            }
+            if (!state) return;
+            let changed = false;
+            const partial = state.partialText ? String(state.partialText) : '';
+            if (partial && partial !== this.voicePartial) {
+                this.voicePartial = partial;
+                changed = true;
+            }
+            if (this.voiceRecording) {
+                if (state.done) {
+                    this.voiceRecording = false;
+                    this.voiceRecognizing = false;
+                    this.voiceCancelArmed = false;
+                    this.voiceTouchStartY = -1;
+                    this.voicePartial = '';
+                    this.clearVoicePollTimer();
+                    this.setVoiceError('录音失败');
+                    changed = true;
+                }
+                if (changed) this.$forceUpdate();
+                return;
+            }
+            if (this.voiceRecognizing) {
+                if (state.done) {
+                    this.clearVoicePollTimer();
+                    this.voiceRecognizing = false;
+                    const finalText = state.finalText ? String(state.finalText) : (state.partialText ? String(state.partialText) : '');
+                    const err = state.error ? String(state.error) : '';
+                    this.voicePartial = '';
+                    if (err) {
+                        this.setVoiceError('识别失败');
+                    } else if (finalText) {
+                        if (this.editor) this.editor.handleInput(finalText);
+                        this.voiceError = '';
+                    } else {
+                        this.setVoiceError('识别失败');
+                    }
+                    changed = true;
+                }
+                if (changed) this.$forceUpdate();
+                return;
+            }
+            this.clearVoicePollTimer();
+            if (changed) this.$forceUpdate();
+        },
+        setVoiceError(text: string) {
+            this.voiceError = text || '失败';
+            this.clearVoiceStatusTimer();
+            this.voiceStatusTimer = setTimeout(() => {
+                this.voiceStatusTimer = null;
+                this.voiceError = '';
+                this.$forceUpdate();
+            }, 1600);
+        },
+        toggleVoiceMode() {
+            if (this.voiceRecognizing) return;
+            if (this.voiceMode) {
+                if (this.voiceRecording) this.stopVoiceRecording(true);
+                this.voiceMode = false;
+                this.voiceError = '';
+                this.clearVoiceStatusTimer();
+            } else {
+                this.commitRawPinyin();
+                this.updatePinyin('');
+                this.keyPopup.visible = false;
+                this.voiceMode = true;
+                this.voiceError = '';
+            }
+            this.$forceUpdate();
+        },
+        onVoiceTouchStart(e: any) {
+            if (this.voiceRecognizing || this.voiceRecording) return;
+            this.voiceError = '';
+            this.clearVoiceStatusTimer();
+            const y = touchY(firstTouch(e, false));
+            this.voiceTouchStartY = y == null ? -1 : y;
+            this.voiceCancelArmed = false;
+            try {
+                const state: any = Speech.startStream();
+                if (!state || state.ok === false) throw new Error((state && state.error) || '录音失败');
+                this.voiceRecording = true;
+                this.voicePartial = '';
+                this.startVoicePoll();
+            } catch (err) {
+                this.voiceRecording = false;
+                this.voicePartial = '';
+                this.setVoiceError('录音失败');
+            }
+            this.$forceUpdate();
+        },
+        onVoiceTouchMove(e: any) {
+            if (!this.voiceRecording) return;
+            const y = touchY(firstTouch(e, false));
+            if (this.voiceTouchStartY >= 0 && y != null) {
+                const armed = this.voiceTouchStartY - y >= VOICE_CANCEL_THRESHOLD;
+                if (armed !== this.voiceCancelArmed) {
+                    this.voiceCancelArmed = armed;
+                    this.$forceUpdate();
+                }
+            }
+        },
+        onVoiceTouchEnd(e: any) {
+            if (!this.voiceRecording) return;
+            const y = touchY(firstTouch(e, true));
+            if (this.voiceTouchStartY >= 0 && y != null) {
+                this.voiceCancelArmed = this.voiceTouchStartY - y >= VOICE_CANCEL_THRESHOLD;
+            }
+            this.stopVoiceRecording(this.voiceCancelArmed);
+        },
+        onVoiceTouchCancel() {
+            if (!this.voiceRecording) return;
+            this.stopVoiceRecording(true);
+        },
+        stopVoiceRecording(discard: boolean) {
+            if (!this.voiceRecording) return;
+            this.voiceRecording = false;
+            this.voiceCancelArmed = false;
+            this.voiceTouchStartY = -1;
+            if (discard) {
+                this.clearVoicePollTimer();
+                this.voiceRecognizing = false;
+                this.voicePartial = '';
+                try { Speech.cancelStream(); } catch (e) { /* ignore */ }
+                this.$forceUpdate();
+                return;
+            }
+            try {
+                Speech.stopStream();
+            } catch (e) {
+                this.clearVoicePollTimer();
+                this.voicePartial = '';
+                this.setVoiceError('识别失败');
+                this.$forceUpdate();
+                return;
+            }
+            this.voiceRecognizing = true;
+            if (this.voicePollTimer === null) this.startVoicePoll();
+            this.$forceUpdate();
+        },
         clicked(key: string) {
             if (key === 'Close') { this.close(); }
+            if (key === 'Voice') { this.toggleVoiceMode(); return; }
             if (key === 'Clear') {
                 if (this.editor) {
                     this.editor.clearInput();
@@ -743,6 +1013,12 @@ const softKeyboard = defineComponent({
         }
     },
     beforeDestroy() {
+        this.pageDestroyed = true;
+        this.clearVoiceStatusTimer();
+        if (this.voiceRecording) {
+            try { AudioTest.stopRecord(); } catch (e) { /* ignore */ }
+            this.voiceRecording = false;
+        }
         if (this.popupTimer) { clearTimeout(this.popupTimer); }
     }
 });

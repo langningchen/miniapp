@@ -74,7 +74,7 @@
 
 - 后端是 `/userdisk/libanki.so`，按设备编：设备1 glibc，设备2 uClibc。`libanki_rs/tools/build.sh y09` 出 `libanki-y09.so`（uClibc），`build.sh armv7` 出 glibc 版；**安装 amr 不会更新 libanki**，要单独 push `/userdisk/libanki.so` 并重启。
 - 设备2 的 libanki 依赖 `libgcc_s.so.1/libc.so.0/ld-uClibc.so.1`，没有 libm/libpthread 等独立库。
-- **官方同步**默认 `https://sync.ankiweb.net/`，meta 会 308 到分片（如 `sync26.ankiweb.net`）。normal sync 内部处理重定向；`FullUploadOrDownload` 不处理，直接向旧地址 POST 会拿 303、响应缺 `anki-original-size`，报 `missing original size`。修复：`libanki_rs/src/rpc.rs::full_sync` 先调 `sync_collection`（meta）取 `new_endpoint`，再用它做完整上传/下载。
+- **官方同步**默认 `https://sync.ankiweb.net/`，meta 会 308 到分片（如 `sync26.ankiweb.net`）。normal sync 内部处理重定向；`FullUploadOrDownload` 不处理，直接向旧地址 POST 会拿 303、响应缺 `anki-original-size`，报 `missing original size`。修复：`libanki_rs/src/rpc.rs::full_sync` 先用只读 meta 请求（`HttpSyncClient` 的 `SyncProtocol::meta`，只跟随 308 Location）取新地址；**不能用 `sync_collection` 探 meta**——它会执行一次普通同步并把本地未同步作答上传，导致随后的强制下载把本地改动又下回来。
 - 同步登录 `Anki.syncLogin(url, email, password)` 的 JS 桥要求非空 url；`ankiSettings` 在服务器为空时填默认官方地址 `https://sync.ankiweb.net/`。同步设置保存在 `langningchen-anki.db` 的 config（syncUrl/syncEmail/sessionToken 等），重装后保留。
 - 性能：Rust 后端很快，慢点通常在 C++（-O2 已恢复）和前端重复全量统计。`getDecks` 默认走缓存，主页用 `getDecks(force, allowStale)` 先返回旧结果再刷新；任何写操作（作答/撤销/同步/预设等）必须让缓存失效；revlog 今日/累计计数增量更新，异常回退全量；配置读写内存缓存 + 写透。保留 `anki-call/anki-rpc/anki-rust:decks-phase` 埋点，方便定位。实测数据见 docs。
 - Anki 仅同步集合、不同步媒体；先检查笔记是否真的含图片/音频，再判断是否需要媒体同步。
@@ -93,7 +93,7 @@
 
 - 所有 adb 命令必须 `-s <serial>`；设备2 没有 `pidof`，用 `ps | awk ...` 找 miniapp。设备2 rootfs 是 erofs ro，但 root 可 bind mount。
 - **设备操作默认对两台一起做**：安装、改名、改配置、重启、验证都覆盖设备1/2（除非需求明确限定一台）；验证也要两台都看。
-- 构建：`./tools/build.sh`（cv182x）；`./tools/build.sh --target y09`（uClibc，工具链在 `jsapi/toolchains/arm-unknown-linux-gnueabihf` / `/home/langningchen/toolchains/armv7-eabihf--uclibc--stable-2021.05-1`，sysroot 在 `jsapi/include/y09`、`jsapi/lib/y09`）。Y09 产物放 `libs-y09/`，不要放 `libs/`（`copyDir('libs')` 会把它带进 cv 包）。
+- 构建：`./tools/build.sh`（cv182x）；`./tools/build.sh --target y09`（uClibc，工具链都在项目目录内：`jsapi/toolchains/arm-glibc219`（cv182x，glibc 2.19 sysroot 包装）/ `jsapi/toolchains/armv7-eabihf--uclibc--stable-2021.05-1`，sysroot 在 `jsapi/include/y09`、`jsapi/lib/y09`）。Y09 产物放 `libs-y09/`，不要放 `libs/`（`copyDir('libs')` 会把它带进 cv 包）。
 - CMake 默认 `Release`（`-O2`）；只有显式 `-DCMAKE_BUILD_TYPE=Debug` 才回到 `-O0`。
 - 设备2 的 WiFi 默认可能没连；可从设备1 `wpa_supplicant.conf` 复制 network 块（先备份），`wpa_cli reconfigure/select_network/set_network priority/save_config`。平台 `sys_config.conf` 里的 `wifiSsid` 可能是旧值，不影响实际连接。
 - 640x172 适配：运行时视口用 `getViewportWidth/Height`（`$falcon.env` → WXEnvironment → window → 兜底 560x170）；560 路径保持原常量、像素级不退化，只有 `width > 560` 走宽屏分支。详见 docs。

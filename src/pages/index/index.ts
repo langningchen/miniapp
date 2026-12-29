@@ -47,6 +47,14 @@ const index = defineComponent({
 
         openExtremeDim() {
             $falcon.navTo("extremeDim", {});
+        },
+
+        openAudioTest() {
+            $falcon.navTo("audioTest", {});
+        },
+
+        openRemotePower() {
+            $falcon.navTo("remotePower", {});
         }
     },
 

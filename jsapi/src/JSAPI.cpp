@@ -20,13 +20,16 @@
 
 #include "AI/JSAI.hpp"
 #include "Anki/JSAnki.hpp"
+#include "AudioTest/JSAudioTest.hpp"
 #include "Brightness/JSBrightness.hpp"
+#include "Gatekeeper/JSGatekeeper.hpp"
 #include "IME/JSIME.hpp"
 #include "ScanInput/JSScanInput.hpp"
+#include "Speech/JSSpeech.hpp"
 
 using namespace JQUTIL_NS;
 
-static std::vector<std::string> exportList = {"AI", "Anki", "Brightness", "IME", "ScanInput"};
+static std::vector<std::string> exportList = {"AI", "Anki", "AudioTest", "Brightness", "Gatekeeper", "IME", "ScanInput", "Speech"};
 static int module_init(JSContext *ctx, JSModuleDef *m)
 {
     auto env = JQUTIL_NS::JQModuleEnv::CreateModule(ctx, m, "langningchen");
@@ -34,10 +37,16 @@ static int module_init(JSContext *ctx, JSModuleDef *m)
     // Anki 背诵：牌组/卡片/排期/同步。耗时操作全部走 Promise，
     // 与 AI 模块同一套约定，JS 线程不会被阻塞。
     env->setModuleExport("Anki", createAnki(env.get()));
+    // 语音备忘录：fork/exec arecord 录音，松手后上传到 WebHook。
+    env->setModuleExport("AudioTest", createAudioTest(env.get()));
     // 极暗模式：直接读写 sysfs 背光亮度，绕开系统亮度下限。
     env->setModuleExport("Brightness", createBrightness(env.get()));
+    // 远程开关机：调用路由器 GateKeeper 的登录与设备管理接口。
+    env->setModuleExport("Gatekeeper", createGatekeeper(env.get()));
     env->setModuleExport("IME", createIME(env.get()));
     env->setModuleExport("ScanInput", createScanInput(env.get()));
+    // 语音输入：录音转 Speex 并通过 WSS 在线识别。
+    env->setModuleExport("Speech", createSpeech(env.get()));
     env->setModuleExportDone(JS_UNDEFINED, exportList);
     return 0;
 }

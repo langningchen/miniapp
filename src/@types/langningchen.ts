@@ -321,3 +321,40 @@ export interface AnkiSyncSettings {
     email: string;
     password: string;
 }
+
+export interface AudioTestState {
+    ok: boolean;
+    recording: boolean;
+    uploading: boolean;
+    hasFile: boolean;
+    fileSize: number;
+    durationMs: number;
+    path: string;
+    error: string;
+}
+
+export interface AudioTestUploadResult {
+    ok: boolean;
+    status: number;
+    response: string;
+}
+
+export interface GatekeeperResult {
+    ok: boolean;
+    online?: boolean;
+}
+
+export interface SpeechResult {
+    ok: boolean;
+    text: string;
+}
+
+export interface SpeechStreamState {
+    ok: boolean;
+    recording: boolean;
+    recognizing: boolean;
+    done: boolean;
+    partialText: string;
+    finalText: string;
+    error: string;
+}

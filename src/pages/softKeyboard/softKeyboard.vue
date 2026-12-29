@@ -25,12 +25,18 @@
                 'selected': char.isSelected
             }" class="editor-char">{{ char.text || ' ' }}</text>
         </div>
-        <text v-if="isChineseMode" class="pinyin-display">{{ currentPinyin }}</text>
+        <text v-if="isChineseMode && !voiceMode" class="pinyin-display">{{ currentPinyin }}</text>
         <text v-for="candidate in candidateItems" :key="candidate.id" :class="{
             'candidate-selected': candidate.selected,
-        }" class="candidate-item" :style="candidate.style">{{ candidate.display }}</text>
+        }" v-if="!voiceMode" class="candidate-item" :style="candidate.style">{{ candidate.display }}</text>
         <text v-for="key in keyboardKeys" :key="key.id" :style="key.style" class="key" @click="clicked(key.value)">{{
             key.displayText }}</text>
+        <div v-if="voiceMode" class="voice-btn" :class="voiceButtonClass" :style="voiceButtonStyle"
+            @touchstart="onVoiceTouchStart" @touchmove="onVoiceTouchMove" @touchend="onVoiceTouchEnd"
+            @touchcancel="onVoiceTouchCancel">
+            <text class="voice-btn-text">{{ voiceButtonText }}</text>
+            <text v-if="voicePartial" class="voice-partial">{{ voicePartial }}</text>
+        </div>
         <text v-if="keyPopup.visible" :style="keyPopup.style" class="key-popup">{{ keyPopup.displayText }}</text>
         <Loading />
     </div>

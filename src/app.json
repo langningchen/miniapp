@@ -18,7 +18,9 @@
     "drawBoardList": "pages/drawBoardList/drawBoardList.vue",
     "marquee": "pages/marquee/marquee.vue",
     "marqueeColor": "pages/marqueeColor/marqueeColor.vue",
-    "extremeDim": "pages/extremeDim/extremeDim.vue"
+    "extremeDim": "pages/extremeDim/extremeDim.vue",
+    "audioTest": "pages/audioTest/audioTest.vue",
+    "remotePower": "pages/remotePower/remotePower.vue"
   },
   "options": {
     "style": {

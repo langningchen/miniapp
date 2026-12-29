@@ -107,11 +107,21 @@ function setup_toolchain() {
             NATIVE_LIB_OUT=libs/libjsapi_langningchen.so
             JSAPI_TARGET=cv182x
             DIST_NAME=""
+            # 如果环境提供了面向设备 glibc 2.23 的包装工具链（Bootlin 2021 默认
+            # sysroot 是 glibc 2.33，直接编出的库在设备上会缺 GLIBC_2.28+ 符号），
+            # 优先使用它。
+            if [ -x jsapi/toolchains/arm-glibc219/gcc ] && [ -x jsapi/toolchains/arm-glibc219/g++ ] && [ -x jsapi/toolchains/arm-glibc219/strip ]; then
+                export CROSS_TOOLCHAIN_PREFIX="$(pwd)/jsapi/toolchains/arm-glibc219/"
+                DIST_NAME="miniapp-arm-unknown-linux-gnueabihf.amr"
+                export JSAPI_TARGET
+                log_info "Using glibc-2.19 compatible wrapper toolchain: ${CROSS_TOOLCHAIN_PREFIX}"
+                return 0
+            fi
             ;;
         y09)
             # 设备2（Rockchip RV1106, uClibc-ng 1.0.43）：Bootlin uClibc 工具链（gcc 9.4,
             # uClibc-ng 1.0.38, libstdc++ 6.0.28 导出到 GLIBCXX_3.4.28）。
-            toolchain="${Y09_TOOLCHAIN:-/home/langningchen/toolchains/armv7-eabihf--uclibc--stable-2021.05-1}"
+            toolchain="${Y09_TOOLCHAIN:-jsapi/toolchains/armv7-eabihf--uclibc--stable-2021.05-1}"
             BUILD_DIR=jsapi/build-y09
             # 注意：不要放在 libs/ 下。aiot-vue-cli 打包时会递归复制整个 libs/，
             # 放在 libs/<target>/ 会让其它目标（含纯 UI 构建）的 amr 也带上这个 .so。

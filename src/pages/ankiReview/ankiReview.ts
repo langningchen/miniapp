@@ -41,7 +41,10 @@ export default defineComponent({
             complete: false,
             statusText: '',
             counts: { newCount: 0, learnCount: 0, reviewCount: 0 } as ReviewCounts,
-            answeredIds: [] as number[],
+            // 已作答卡片的历史与游标：游标前的卡片处于「已作答」状态，游标后的
+            // 是已撤销、可重做的卡片。撤销/重做只移动游标，不再破坏历史顺序。
+            historyIds: [] as number[],
+            historyCursor: 0,
             busy: false,
             loaded: false,
             cardShownAt: 0,
@@ -253,17 +256,8 @@ export default defineComponent({
         },
 
         refreshCounts() {
-            // getNextDueCard 已经带回队列计数，优先直接用卡片自带的计数，
-            // 避免每张卡再调用一次 getDueCount 重建队列。
-            const card = this.card;
-            if (card && typeof card.newCount === 'number' && typeof card.learnCount === 'number' && typeof card.reviewCount === 'number') {
-                this.counts = {
-                    newCount: card.newCount,
-                    learnCount: card.learnCount,
-                    reviewCount: card.reviewCount,
-                };
-                return;
-            }
+            // 与牌组详情页使用同一来源（getDueCount 的队列计数），避免两边
+            // 各自使用牌组树/卡片快照计数导致三个数字不一致。
             try {
                 const c = Anki.getDueCount(this.deckId);
                 if (c) {
@@ -275,7 +269,16 @@ export default defineComponent({
                     return;
                 }
             } catch (e) {
-                // 计数只是辅助信息，失败时退回卡片自带计数。
+                // 计数失败时退回卡片自带计数。
+            }
+            const card = this.card;
+            if (card && typeof card.newCount === 'number' && typeof card.learnCount === 'number' && typeof card.reviewCount === 'number') {
+                this.counts = {
+                    newCount: card.newCount,
+                    learnCount: card.learnCount,
+                    reviewCount: card.reviewCount,
+                };
+                return;
             }
             if (card) {
                 this.counts = {
@@ -346,7 +349,11 @@ export default defineComponent({
             }
             this.lastCard = answeredCard;
             this.lastResult = result;
-            this.answeredIds.push(answeredId);
+            if (this.historyCursor < this.historyIds.length) {
+                this.historyIds = this.historyIds.slice(0, this.historyCursor);
+            }
+            this.historyIds.push(answeredId);
+            this.historyCursor = this.historyIds.length;
             this.showPreviousRating(ease);
             if (result && result.nextReviewText) this.statusText = result.nextReviewText;
             // 立即切到下一张，不留计时器：否则用户在此窗口点「信」会被异步切换打断。
@@ -522,12 +529,15 @@ export default defineComponent({
                 showError('没有可撤销的操作');
                 return;
             }
-            const lastId = this.answeredIds.length > 0 ? this.answeredIds.pop() : undefined;
-            if (lastId === undefined) {
+            if (this.historyCursor <= 0) {
                 // 本页没记录过答案（例如上次会话留下的撤销栈）时重新取当前卡。
+                this.historyIds = [];
+                this.historyCursor = 0;
                 this.loadFirstCard();
                 return;
             }
+            this.historyCursor -= 1;
+            const lastId = this.historyIds[this.historyCursor];
             try {
                 const card = Anki.getCard(lastId);
                 if (!card) {
@@ -555,12 +565,18 @@ export default defineComponent({
                 showError('没有可重做的操作');
                 return;
             }
-            const currentId = this.card ? this.card.id : 0;
             this.showAnswer = false;
-            if (currentId > 0) {
-                this.fetchNext(currentId);
+            if (this.historyCursor < this.historyIds.length) {
+                this.historyCursor += 1;
+                const redoneId = this.historyIds[this.historyCursor - 1];
+                this.fetchNext(redoneId);
             } else {
-                this.loadFirstCard();
+                const currentId = this.card ? this.card.id : 0;
+                if (currentId > 0) {
+                    this.fetchNext(currentId);
+                } else {
+                    this.loadFirstCard();
+                }
             }
             this.$forceUpdate();
         },

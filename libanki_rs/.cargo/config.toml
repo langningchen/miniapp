@@ -10,4 +10,4 @@ linker = "../jsapi/toolchains/arm-unknown-linux-gnueabihf/bin/arm-unknown-linux-
 # tools/build.sh exports CARGO_TARGET_ARMV7_UNKNOWN_LINUX_UCLIBCEABIHF_LINKER and
 # the CC/AR variables, so this default is only a fallback for direct cargo runs.
 [target.armv7-unknown-linux-uclibceabihf]
-linker = "/home/langningchen/toolchains/armv7-eabihf--uclibc--stable-2021.05-1/bin/arm-buildroot-linux-uclibcgnueabihf-gcc"
+linker = "../jsapi/toolchains/armv7-eabihf--uclibc--stable-2021.05-1/bin/arm-buildroot-linux-uclibcgnueabihf-gcc"

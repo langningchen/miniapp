@@ -1484,7 +1484,9 @@ dependencies = [
  "anki_proto",
  "fsrs",
  "prost",
+ "reqwest",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

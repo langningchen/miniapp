@@ -101,6 +101,18 @@ export default defineComponent({
                 }
                 this.deck = found;
                 this.deckName = found.name || this.deckName;
+                // 三个数字与背诵页保持一致：统一用背诵队列的实时计数，
+                // 不用牌组树里可能过期（如缓存命中）的计数。
+                try {
+                    const c = Anki.getDueCount(this.deckId);
+                    if (c) {
+                        if (typeof c.new === 'number') found.newCount = c.new;
+                        if (typeof c.learn === 'number') found.learnCount = c.learn;
+                        if (typeof c.review === 'number') found.reviewCount = c.review;
+                    }
+                } catch (e) {
+                    // 读取队列计数失败时保留牌组树计数。
+                }
             } catch (e) {
                 this.deck = null;
                 showError(ankiErrorText(e, '读取牌组失败'));

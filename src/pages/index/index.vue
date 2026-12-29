@@ -27,6 +27,8 @@
             <div class="item"><text class="item-text" @click="openDrawBoard">画板</text></div>
             <div class="item"><text class="item-text" @click="openMarquee">走马灯</text></div>
             <div class="item"><text class="item-text" @click="openExtremeDim">极暗模式</text></div>
+            <div class="item"><text class="item-text" @click="openAudioTest">语音备忘录</text></div>
+            <div class="item"><text class="item-text" @click="openRemotePower">远程开关机</text></div>
         </div>
     </scroller>
 </template>

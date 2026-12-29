@@ -157,3 +157,28 @@ export declare class ScanInput {
     static imagePath(): Promise<string>;
     static on(event: 'scan_input', callback: (data: string) => void): void;
 }
+
+export declare class AudioTest {
+    static startRecord(): langningchen.AudioTestState;
+    static stopRecord(): langningchen.AudioTestState;
+    static getState(): langningchen.AudioTestState;
+    // 把 /tmp/audio_test.wav 上传到设备本地配置的 WebHook 地址。
+    static uploadRecording(): Promise<langningchen.AudioTestUploadResult>;
+}
+
+export declare class Gatekeeper {
+    // 读取设备本地密钥并向路由器 GateKeeper 登录（加入白名单）。
+    static login(): Promise<langningchen.GatekeeperResult>;
+    // slug: powerhp | dell7060 | nas；action: status | wake_once | shutdown
+    static action(slug: string, action: string): Promise<langningchen.GatekeeperResult>;
+}
+
+export declare class Speech {
+    // 识别最近一次录音（默认 /tmp/audio_test.wav，可传可选路径）。
+    static recognize(path?: string): Promise<langningchen.SpeechResult>;
+    // 流式识别：startStream 同步返回 {ok} / {ok:false,error}。
+    static startStream(): { ok: boolean; error?: string };
+    static stopStream(): langningchen.SpeechStreamState;
+    static cancelStream(): langningchen.SpeechStreamState;
+    static getStreamState(): langningchen.SpeechStreamState;
+}

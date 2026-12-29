@@ -91,7 +91,7 @@ function barCell(segments: any[], width: number): any {
 function decorateDeck(deck: AnkiDeck): AnkiDeck {
     deck.cells = [
         textCell(nowLaterText(deck.newCount, deck.unseenLater), '#03A9F4', 80),
-        textCell(nowLaterText(deck.learningNow, deck.learningLater), '#EF5350', 82),
+        textCell(nowLaterText(deck.learnCount, deck.learningLater), '#EF5350', 82),
         textCell(nowLaterText(deck.reviewCount, deck.reviewLater), '#8BC34A', 82),
         textCell(countOf(deck.todayCount) > 0 ? formatCount(deck.todayCount) : '', '#5E35B1', 44),
         textCell(pairText(deck.reviewedToday, deck.repeatedToday), '#00BCD4', 78),

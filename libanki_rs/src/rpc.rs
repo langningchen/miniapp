@@ -233,26 +233,12 @@ pub fn full_sync(backend: &Backend, hkey: &str, endpoint: &str, upload: bool) ->
         Some(endpoint.to_string())
     };
     // 官方默认地址 https://sync.ankiweb.net/ 会 308 重定向到分片 (如 sync26.ankiweb.net/)。
-    // normal sync 的 meta 请求会处理重定向并把 new_endpoint 带回来，但 FullUploadOrDownload
-    // 不会自己跟随：直接向旧地址 POST 会拿到 303，响应缺少 anki-original-size 头，
-    // 客户端报 "HttpError { code: 400, context: "missing original size" }"。
-    // 这里先做一次 sync_collection（meta）拿到 new_endpoint，再用分片地址做完整同步。
-    let probe = BackendSyncService::sync_collection(
-        backend,
-        SyncCollectionRequest {
-            auth: Some(SyncAuth {
-                hkey: hkey.to_string(),
-                endpoint: effective_endpoint.clone(),
-                io_timeout_secs: None,
-            }),
-            sync_media: false,
-        },
-    )
-    .map_err(anki_error_string)?;
-    if let Some(next) = probe.new_endpoint {
-        if !next.is_empty() {
-            effective_endpoint = Some(next);
-        }
+    // FullUploadOrDownload 不会自己跟随重定向，先用一次只读 meta 拿到新地址。
+    // 注意不能用 sync_collection 探 meta：它会执行一次普通同步，把本地未同步的作答
+    // 上传到服务器，随后再「强制下载」就会把刚上传的本地改动一起下载回来，表现为
+    // 强制下载没有任何效果。
+    if let Some(next) = probe_new_endpoint(hkey, effective_endpoint.as_deref()) {
+        effective_endpoint = Some(next);
     }
     let request = FullUploadOrDownloadRequest {
         auth: Some(SyncAuth {
@@ -264,6 +250,34 @@ pub fn full_sync(backend: &Backend, hkey: &str, endpoint: &str, upload: bool) ->
         server_usn: None,
     };
     BackendSyncService::full_upload_or_download(backend, request).map_err(anki_error_string)
+}
+
+/// 只读 meta 探测：返回服务器 308 重定向的新地址（没有重定向时返回 None）。
+fn probe_new_endpoint(hkey: &str, endpoint: Option<&str>) -> Option<String> {
+    use anki_core::sync::collection::meta::MetaRequest;
+    use anki_core::sync::collection::protocol::SyncProtocol;
+    use anki_core::sync::http_client::HttpSyncClient;
+    use anki_core::sync::login::SyncAuth;
+
+    let url = endpoint.and_then(|value| reqwest::Url::parse(value).ok())?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .ok()?;
+    let client = reqwest::Client::builder().build().ok()?;
+    let sync_client = HttpSyncClient::new(
+        SyncAuth {
+            hkey: hkey.to_string(),
+            endpoint: Some(url),
+            io_timeout_secs: None,
+        },
+        client,
+    );
+    match runtime.block_on(SyncProtocol::meta(&sync_client, MetaRequest::request())) {
+        Ok(_) => None,
+        Err(err) if err.code.as_u16() == 308 => Some(err.context),
+        Err(_) => None,
+    }
 }
 
 // ── collection ───────────────────────────────────────────────────────────────

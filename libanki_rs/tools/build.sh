@@ -12,7 +12,7 @@
 #   ARM_TOOLCHAIN_DIR  cross toolchain directory
 #                      (default: ../jsapi/toolchains/arm-unknown-linux-gnueabihf)
 #   UCLIBC_TOOLCHAIN_DIR  Bootlin armv7-eabihf--uclibc toolchain directory for
-#                      the y09 mode (default: /home/langningchen/toolchains/
+#                      the y09 mode (default: ../jsapi/toolchains/
 #                      armv7-eabihf--uclibc--stable-2021.05-1)
 #   PROTOC             path to host protoc (auto-downloaded into .tools/protoc
 #                      if missing)
@@ -63,6 +63,11 @@ case "$MODE" in
   armv7)
     CC_BIN="$TOOLCHAIN_DIR/bin/arm-unknown-linux-gnueabihf-gcc"
     AR_BIN="$TOOLCHAIN_DIR/bin/arm-unknown-linux-gnueabihf-ar"
+    if [ ! -x "$CC_BIN" ] && [ -x "$PROJECT_DIR/../jsapi/toolchains/arm-glibc219-gcc" ]; then
+      # 兼容设备1 glibc 2.23 的包装编译器（Bootlin gcc + glibc 2.19 sysroot）。
+      CC_BIN="$PROJECT_DIR/../jsapi/toolchains/arm-glibc219-gcc"
+      AR_BIN="$PROJECT_DIR/../jsapi/toolchains/armv7-eabihf--glibc--stable-2021.05-1/bin/arm-buildroot-linux-gnueabihf-ar"
+    fi
     if [ ! -x "$CC_BIN" ]; then
       echo "cross compiler not found: $CC_BIN" >&2
       echo "set ARM_TOOLCHAIN_DIR to the crosstool-NG arm-unknown-linux-gnueabihf toolchain" >&2
@@ -84,7 +89,7 @@ case "$MODE" in
     # rustup has no prebuilt std for armv7-unknown-linux-uclibceabihf (tier 3),
     # so this mode needs the nightly toolchain + rust-src and -Z build-std.
     UCLIBC_TRIPLE=armv7-unknown-linux-uclibceabihf
-    UCLIBC_TOOLCHAIN_DIR=${UCLIBC_TOOLCHAIN_DIR:-/home/langningchen/toolchains/armv7-eabihf--uclibc--stable-2021.05-1}
+    UCLIBC_TOOLCHAIN_DIR=${UCLIBC_TOOLCHAIN_DIR:-$PROJECT_DIR/../jsapi/toolchains/armv7-eabihf--uclibc--stable-2021.05-1}
     UCLIBC_PREFIX=arm-buildroot-linux-uclibcgnueabihf-
     CC_BIN="$UCLIBC_TOOLCHAIN_DIR/bin/${UCLIBC_PREFIX}gcc"
     AR_BIN="$UCLIBC_TOOLCHAIN_DIR/bin/${UCLIBC_PREFIX}ar"

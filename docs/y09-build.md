@@ -20,7 +20,7 @@
 
 Y09 工具链：Bootlin `armv7-eabihf--uclibc--stable-2021.05-1`（gcc 9.4.0，uClibc-ng 1.0.38，
 libstdc++ 6.0.28 同样导出到 GLIBCXX_3.4.28），默认放在
-`/home/langningchen/toolchains/armv7-eabihf--uclibc--stable-2021.05-1`，可用 `Y09_TOOLCHAIN` 覆盖。
+`jsapi/toolchains/armv7-eabihf--uclibc--stable-2021.05-1`（工具链都放在项目目录内），可用 `Y09_TOOLCHAIN` 覆盖。
 下载地址见该目录 `br_fragment`：`http://toolchains.bootlin.com/downloads/releases/toolchains/armv7-eabihf/tarballs/armv7-eabihf--uclibc--stable-2021.05-1.tar.bz2`。
 
 设备2 的 curl/sqlite 头文件与库在 `/tmp/versionInfo-2`（由设备上的 `versionInfo.tar.gz` 解出），
@@ -267,5 +267,4 @@ $ADB -s 7F82700009702919 shell 'hal-screen on; miniapp_cli capture /userdisk/y09
   最新 applog 的 ERROR 均为平台模块，无 miniapp 崩溃；Anki `integrity_check=ok`（50 牌组、22,336 笔记/卡片、2,978 revlog、382 埋葬、无图片/音频笔记）；
   AI 设置页余额 ¥10.12；18 个页面巡检均正常。唯一平台侧小问题：`sys_config.conf` 的 `wifiSsid` 仍是旧值 `OnePlus 8T`（实际连 Redmi-RB06，不影响联网，未改系统配置）。
 - 设备2 最终 AI DB 为 0 会话并停留在 Anki 首页；设备1 停留在 ankiDeck 页；临时截图/自测文件已清理。
-
 
