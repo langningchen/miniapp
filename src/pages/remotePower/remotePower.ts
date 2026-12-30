@@ -214,9 +214,23 @@ export default defineComponent({
                     if (!device.actionBusy && now - device.lastWakeAt >= WAKE_INTERVAL_MS) {
                         this.sendWake(device);
                     }
+                    const previousText = device.statusText;
+                    this.updateWakingStatus(device, now);
+                    if (previousText !== device.statusText) this.$forceUpdate();
                 } else if (!device.statusBusy && now - device.lastStatusAt >= STATUS_INTERVAL_MS) {
                     this.queryStatus(device);
                 }
+            }
+        },
+
+        // 与 GateKeeper 网页端一致：开机过程中显示已连续在线时长（满 10 秒才算完全打开）。
+        updateWakingStatus(device: Device, now?: number) {
+            const current = typeof now === 'number' ? now : Date.now();
+            if (device.onlineSince > 0) {
+                const seconds = Math.max(0, current - device.onlineSince) / 1000;
+                device.statusText = '在线 ' + seconds.toFixed(1) + 's/10s';
+            } else {
+                device.statusText = device.online === false ? '离线重试' : '开机中';
             }
         },
 
@@ -240,7 +254,7 @@ export default defineComponent({
                         device.onlineSince = 0;
                     }
                     device.state = 'waking';
-                    device.statusText = '开机中';
+                    this.updateWakingStatus(device);
                     this.lastError = '';
                     this.$forceUpdate();
                     return;
