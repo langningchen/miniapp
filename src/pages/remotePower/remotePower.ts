@@ -73,7 +73,7 @@ export default defineComponent({
                 makeDevice('nas', 'NAS'),
             ] as Device[],
             authPending: false,
-            authOk: false,
+            authOk: true,
             lastError: '',
             tickTimer: null as ReturnType<typeof setInterval> | null,
             loginPromise: null as any,
@@ -133,25 +133,10 @@ export default defineComponent({
 
         onRefresh() {
             if (this.pageDestroyed) return;
-            this.authPending = true;
-            this.authOk = false;
             this.lastError = '';
+            this.refreshAllStatuses();
+            this.startTimer();
             this.$forceUpdate();
-            this.loginOnce().then(() => {
-                if (this.pageDestroyed) return;
-                this.authPending = false;
-                this.authOk = true;
-            }, (e: any) => {
-                if (this.pageDestroyed) return;
-                this.authPending = false;
-                this.authOk = false;
-                this.lastError = errorText(e, 'GateKeeper 登录失败');
-            }).then(() => {
-                if (this.pageDestroyed) return;
-                this.refreshAllStatuses();
-                this.startTimer();
-                this.$forceUpdate();
-            });
         },
 
         startTimer() {
@@ -183,6 +168,10 @@ export default defineComponent({
             return run().catch((e: any) => {
                 const msg = errorText(e, '');
                 if (!retried && (msg.indexOf('未授权') >= 0 || msg.indexOf('登录过期') >= 0)) {
+                    if (!this.pageDestroyed) {
+                        this.authPending = true;
+                        this.$forceUpdate();
+                    }
                     return this.loginOnce().then(() => {
                         if (!this.pageDestroyed) {
                             this.authOk = true;
@@ -243,6 +232,8 @@ export default defineComponent({
                 if (this.pageDestroyed) return;
                 const online = !!(res && res.online === true);
                 device.online = online;
+                this.authOk = true;
+                this.authPending = false;
                 if (device.waking) {
                     if (online) {
                         if (!device.onlineSince) device.onlineSince = Date.now();

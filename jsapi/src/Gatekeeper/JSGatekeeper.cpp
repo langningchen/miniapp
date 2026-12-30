@@ -30,7 +30,7 @@
 
 namespace
 {
-const char *const GATEKEEPER_CONFIG_PATH = "/userdisk/gatekeeper_key.conf";
+const char *const GATEKEEPER_CONFIG_PATH = "/userdisk/gatekeeper_account.conf";
 const char *const CA_BUNDLE_PATH = "/etc/ssl/certs/ca-certificates.crt";
 const char *const BASE_URL = "https://home.langningchen.com:8888";
 const char *const ORIGIN_HEADER = "Origin: https://home.langningchen.com:8888";
@@ -73,12 +73,12 @@ std::string urlEncode(const std::string &value)
     return out;
 }
 
-bool loadGatekeeperKey(std::string &key, std::string &error)
+bool loadGatekeeperCredentials(std::string &user, std::string &pass, std::string &error)
 {
     std::ifstream in(GATEKEEPER_CONFIG_PATH);
     if (!in.is_open())
     {
-        error = std::string("未配置 GateKeeper 密钥（缺少 ") + GATEKEEPER_CONFIG_PATH + "）";
+        error = std::string("未配置 GateKeeper 账号（缺少 ") + GATEKEEPER_CONFIG_PATH + "）";
         return false;
     }
     std::string line;
@@ -92,15 +92,14 @@ bool loadGatekeeperKey(std::string &key, std::string &error)
             continue;
         std::string name = trimText(text.substr(0, eq));
         std::string value = trimText(text.substr(eq + 1));
-        if (name == "key" && !value.empty())
-        {
-            key = value;
-            break;
-        }
+        if (name == "user" && !value.empty() && user.empty())
+            user = value;
+        else if (name == "pass" && !value.empty() && pass.empty())
+            pass = value;
     }
-    if (key.empty())
+    if (user.empty() || pass.empty())
     {
-        error = "未配置 GateKeeper 密钥（配置缺少 key=）";
+        error = "未配置 GateKeeper 账号（配置需要 user= 和 pass=）";
         return false;
     }
     return true;
@@ -264,9 +263,10 @@ void JSGatekeeper::login(JQAsyncInfo &info)
         info.postError(std::string("模块正在关闭"));
         return;
     }
-    std::string key;
+    std::string user;
+    std::string pass;
     std::string error;
-    if (!loadGatekeeperKey(key, error))
+    if (!loadGatekeeperCredentials(user, pass, error))
     {
         info.postError(error);
         return;
@@ -274,10 +274,10 @@ void JSGatekeeper::login(JQAsyncInfo &info)
     st->inflight.fetch_add(1);
     try
     {
-        std::thread([st, infoCopy = info, key]() mutable
+        std::thread([st, infoCopy = info, user, pass]() mutable
         {
             HttpResult res;
-            bool ok = postRequest("/login", "key=" + urlEncode(key), st, res);
+            bool ok = postRequest("/login", "user=" + urlEncode(user) + "&pass=" + urlEncode(pass), st, res);
             bool success = false;
             Bson result;
             std::string failure;
@@ -285,27 +285,23 @@ void JSGatekeeper::login(JQAsyncInfo &info)
             {
                 failure = res.error.empty() ? "登录失败" : res.error;
             }
+            else if (res.status == 302 || res.status == 303)
+            {
+                // 账号密码校验通过：GateKeeper 会 303 跳转到 /
+                result = makeOkResult(false, false);
+                success = true;
+            }
             else if (res.status == 200)
             {
-                auto parsed = nlohmann::json::parse(res.body, nullptr, false);
-                if (!parsed.is_discarded() && parsed.is_object() &&
-                    parsed.contains("ok") && parsed["ok"].is_boolean() && parsed["ok"].get<bool>())
-                {
-                    result = makeOkResult(false, false);
-                    success = true;
-                }
-                else
-                {
-                    failure = "登录失败（HTTP 200）";
-                }
+                failure = "用户名或密码错误";
+            }
+            else if (res.status == 429)
+            {
+                failure = "登录过于频繁，请稍后重试";
             }
             else if (res.status == 401 || res.status == 403)
             {
-                failure = "密钥无效（HTTP " + std::to_string(res.status) + "）";
-            }
-            else if (res.status == 302 || res.status == 303)
-            {
-                failure = "密钥无效或未授权（HTTP " + std::to_string(res.status) + "）";
+                failure = "GateKeeper 拒绝登录（HTTP " + std::to_string(res.status) + "）";
             }
             else
             {
