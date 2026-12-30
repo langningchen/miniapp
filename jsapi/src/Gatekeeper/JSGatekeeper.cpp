@@ -34,7 +34,6 @@ const char *const GATEKEEPER_CONFIG_PATH = "/userdisk/gatekeeper_key.conf";
 const char *const CA_BUNDLE_PATH = "/etc/ssl/certs/ca-certificates.crt";
 const char *const BASE_URL = "https://home.langningchen.com:8888";
 const char *const ORIGIN_HEADER = "Origin: https://home.langningchen.com:8888";
-const char *const RESOLVE_ENTRY = "home.langningchen.com:8888:192.168.1.1";
 const long REQUEST_TIMEOUT_SECONDS = 30L;
 const int DESTRUCTOR_WAIT_SECONDS = 8;
 
@@ -160,7 +159,6 @@ bool postRequest(const std::string &path, const std::string &body, const std::sh
     struct curl_slist *headers = nullptr;
     headers = curl_slist_append(headers, ORIGIN_HEADER);
     headers = curl_slist_append(headers, "Content-Type: application/x-www-form-urlencoded");
-    struct curl_slist *resolveList = curl_slist_append(nullptr, RESOLVE_ENTRY);
     std::string url = std::string(BASE_URL) + path;
     std::string responseBody;
     bool ok = false;
@@ -168,14 +166,13 @@ bool postRequest(const std::string &path, const std::string &body, const std::sh
     bool cancelled = false;
     do
     {
-        if (!headers || !resolveList)
+        if (!headers)
         {
             failure = "初始化请求失败";
             break;
         }
         curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-        curl_easy_setopt(curl, CURLOPT_RESOLVE, resolveList);
         curl_easy_setopt(curl, CURLOPT_POST, 1L);
         curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.c_str());
         curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(body.size()));
@@ -209,8 +206,6 @@ bool postRequest(const std::string &path, const std::string &body, const std::sh
         result.body = responseBody;
         ok = true;
     } while (false);
-    if (resolveList)
-        curl_slist_free_all(resolveList);
     if (headers)
         curl_slist_free_all(headers);
     curl_easy_cleanup(curl);

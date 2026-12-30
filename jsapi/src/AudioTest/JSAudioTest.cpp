@@ -93,6 +93,18 @@ bool loadWebhookUrl(std::string &url, std::string &error)
         error = "WebHook 地址必须以 http:// 或 https:// 开头";
         return false;
     }
+    // 只允许发给 langningchen 这一个用户：路径必须是 /webhook/langningchen，
+    // 避免配置成 /webhook 时按服务器默认收件人（可能是 @all）群发。
+    size_t queryPos = url.find('?');
+    std::string basePath = queryPos == std::string::npos ? url : url.substr(0, queryPos);
+    size_t schemeEnd = basePath.find("://");
+    size_t pathStart = schemeEnd == std::string::npos ? std::string::npos : basePath.find('/', schemeEnd + 3);
+    std::string path = pathStart == std::string::npos ? "" : basePath.substr(pathStart);
+    if (path != "/webhook/langningchen")
+    {
+        error = "WebHook 地址必须指向 /webhook/langningchen（只发给 langningchen）";
+        return false;
+    }
     return true;
 }
 
